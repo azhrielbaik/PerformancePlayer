@@ -1,0 +1,96 @@
+#perfSummary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:22px}
+.metric{display:flex;align-items:center;gap:15px;padding:20px;color:var(--muted);font-size:.9rem;font-weight:520}
+.metric i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:13px;color:var(--blue);background:var(--light)}
+.metric i svg{width:23px;height:23px}
+.metric:nth-child(2) i{color:#078b74;background:#e3f8f0}
+.metric:nth-child(3) i{color:#7649dd;background:#f1ebff}
+.metric:nth-child(4) i{color:#cd690a;background:#fff2de}
+.metric strong{display:block;color:var(--ink);margin-top:5px;font-size:1.65rem;letter-spacing:-.04em}
+.metric strong span,#speedNow span{font-size:.88rem;letter-spacing:0;font-weight:550;color:var(--muted)}
+.workspace.perfMode{grid-template-columns:minmax(0,1.14fr) minmax(0,1fr)}
+#perfHeading .selector{width:118px}
+#perfId{padding-block:9px}
+.perfMode .interval{margin-top:0;padding-top:6px;border:none}
+#perfPane>.between{min-height:38px}
+#speedNow{color:var(--blue);font-size:1.3rem;letter-spacing:-.03em}
+#perfMessage{display:flex;flex:1;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px;gap:18px;color:var(--muted);line-height:1.55}
+#speedView{display:flex;flex-direction:column;flex:1;margin:22px 0 10px}
+.chartLegend{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:.8rem;margin-bottom:6px}
+#thresholdLegend:before{content:"";display:inline-block;width:21px;border-top:2px dashed #d97712;vertical-align:middle;margin-right:7px}
+#speedPlot{position:relative;flex:1;min-height:210px}
+#speedGraph{position:absolute;inset:0;width:100%;height:100%;display:block}
+#graphCursor{position:absolute;top:12px;bottom:29px;width:1px;background:var(--blue);pointer-events:none}
+#graphSeek{position:absolute;left:31px;top:12px;width:calc(100% - 41px);height:calc(100% - 41px);margin:0;opacity:0;cursor:crosshair}
+#graphSeek::-webkit-slider-thumb{appearance:none;width:1px}
+#graphSeek,#graphSeek::-webkit-slider-runnable-track{appearance:none}
+#speedPlot:has(:focus-visible){outline:2px solid #8ab3ff;outline-offset:3px}
+.chartActions{font-size:.84rem;color:#43516a;margin-top:10px;flex-wrap:wrap}
+#peakJump,#runCSV,#runRows button{color:var(--blue)}
+#perfNote,#runSummary{color:var(--muted);font-size:.89rem;line-height:1.55}
+#perfNote{margin-bottom:16px}
+#sprintPanel{padding:20px 24px 22px;margin-top:22px}
+#runSettings,#runSettings label,#runSettings span{display:flex;align-items:center;gap:12px}
+#runSettings{flex-wrap:wrap;gap:14px 24px;margin:17px 0 13px}
+#runSettings label{color:#43516a;font-size:.9rem;font-weight:550}
+#runSettings span{border:1px solid #d6dce7;padding:0 11px;border-radius:9px;color:var(--muted);font-size:.85rem;font-weight:450}
+#runSettings input{width:60px;height:41px;background:transparent;border:0;color:var(--ink);font-size:.94rem;font-weight:600}
+#runSettings span:focus-within{box-shadow:0 0 0 3px #8ab3ff}
+#runSettings input:focus{outline:0}
+#runSettings button[type=submit]{background:var(--light);border-color:transparent;color:var(--blue)}
+#runSettings button[type=submit]:hover{background:#dfe8ff}
+#eventList{margin-top:18px;border:1px solid var(--border);border-radius:10px;max-height:360px}
+#eventList td{white-space:nowrap;padding-block:9px}
+@media(max-width:1200px){
+  .top{gap:22px}nav{gap:16px}
+  .metric{gap:10px;padding:16px 13px;font-size:.83rem}
+  .metric strong{font-size:1.45rem}
+  .metric i{width:38px;height:38px}
+  #perfSummary{gap:12px;margin-bottom:17px}
+}
+@media(max-width:1090px){nav i,.tools button span{display:none}}
+@media(max-width:960px){
+  .workspace.perfMode{grid-template-columns:minmax(0,1fr)}
+  #perfSummary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric{padding:15px 18px;gap:16px}
+  #runSettings label{display:grid;gap:7px}
+  #runSettings{align-items:flex-end}
+  #resetRuns{min-height:43px}
+  #sprintPanel{padding:18px;margin-top:17px}
+}
+@media(min-width:741px) and (max-width:850px){.top{gap:12px}nav{gap:10px}nav a{font-size:.79rem}.tools button{border:0;padding-left:0}}
+@media(max-width:740px){.top{gap:0}}
+@media(max-width:740px){
+  #eventList table,#runRows{display:block}
+  #eventList thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #runRows tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;padding:6px}
+  #runRows tr+tr{border-top:1px solid var(--border)}
+  #eventList td{padding:8px;border:0;font-size:.86rem;color:var(--ink);text-align:left}
+  #eventList td[data-label]:before{display:block;content:attr(data-label);font-size:.78rem;margin-bottom:3px;color:var(--muted)}
+  #runRows button{font-size:.83rem;gap:4px}
+  #runRows svg{width:16px}
+}
+@media(max-width:525px){
+  #perfSummary{gap:10px;margin-bottom:12px}
+  .metric{display:block;position:relative;padding:13px;font-size:.79rem}
+  .metric i{display:none}
+  .metric strong{font-size:1.36rem}
+  .metric strong span,#speedNow span{font-size:.78rem}
+  #speedNow{font-size:1.07rem}
+  #perfHeading .selector{width:100px}
+  #sprintPanel{padding:14px}
+  #runSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+  #runSettings label{font-size:.8rem}
+  #runSettings span{gap:4px;padding-inline:8px;justify-content:space-between}
+  #runSettings input{min-width:0;width:100%}
+  #runCSV{gap:5px;font-size:.83rem}
+  #perfMessage{padding:20px 0 8px}
+  nav a{font-size:clamp(.7rem,3.35vw,.86rem)}
+  nav{gap:4px}
+}
+@media(max-width:360px){
+  .metric{font-size:.72rem;padding:11px 8px}
+  .metric strong{font-size:1.2rem}
+  #sprintPanel>.between{flex-wrap:wrap}
+  #runSettings label{font-size:.72rem}
+  nav a{font-size:.67rem}
+}

@@ -1,0 +1,101 @@
+.mapNote a{font-weight:650;color:var(--blue)}
+.top{gap:clamp(22px,4vw,64px)}
+nav{gap:clamp(16px,2vw,30px)}
+.workspace.fieldMode{grid-template-columns:repeat(2,minmax(0,1fr))}
+.check,.frameStepper,.fieldActions,.cameraRow,.dimRow,#anchorList,#pairTools>div{display:flex;align-items:center;gap:10px}
+.check{font-size:.88rem;color:#445371;cursor:pointer;gap:6px}
+.check input{margin:0;width:17px;height:17px;accent-color:var(--blue)}
+#refHeading{min-height:39px}
+.fieldMode #screen:has(#focusLayer:not([hidden])){margin-top:17px}
+#frameTools{margin-top:5px;flex-wrap:wrap}
+#frameTools button,.fieldActions button,.cameraRow button,#anchorList button{font-size:.88rem;padding-inline:14px;min-height:40px}
+.frameStepper{gap:8px}
+#frameTools .frameStepper button{padding:0;width:32px;min-height:32px;font-size:1.15rem}
+#pitchFrame{font-size:.87rem;font-weight:580;font-variant-numeric:tabular-nums}
+#fieldStage{position:relative;margin:17px auto 15px;width:100%;max-width:740px;border-radius:11px;overflow:hidden;background:#126043}
+#tactics{width:100%;display:block;cursor:pointer}
+#fieldEmpty{position:absolute;inset:0;background:#082d29b8;color:white;font-weight:550;display:grid;place-items:center;text-align:center;padding:15%;line-height:1.5}
+.fieldReadout .selector{width:119px;max-width:40%}
+.fieldReadout .selector select{padding:9px 32px 9px 12px}
+.fieldReadout strong{font-size:.95rem;color:#1648ce;font-variant-numeric:tabular-nums;text-align:right}
+.fieldStats{margin:10px 0 15px;font-size:.86rem;color:var(--muted)}
+.fieldActions{margin-top:auto}
+.fieldActions button{flex:1;gap:7px}
+.fieldActions svg{width:17px}
+#calPanel{margin-top:22px;padding:23px 24px}
+#calPanel p,#fieldInfo{font-size:.92rem;line-height:1.6}
+#calHint{margin:12px 0}
+#anchorList{flex-wrap:wrap}
+#anchorList button{color:#244eb8;background:#f1f5ff;border:1px solid #d9e3ff;min-height:35px}
+#anchorList button:hover{background:#dfeaff}
+.cameraRow{gap:16px;border-top:1px solid var(--border);padding-top:17px;margin-top:18px}
+#fieldInfo{color:var(--muted);margin-top:14px}
+#calDialog{width:1240px;max-width:96vw;max-height:94dvh;padding:24px}
+#calDialog>p{max-width:970px}
+.dimRow{flex-wrap:wrap;gap:20px;margin:18px 0}
+.dimRow label{display:flex;align-items:center;gap:8px;font-size:.9rem}
+.dimRow input[type=number]{width:87px;padding:7px 9px;border:1px solid #cfd9e7;border-radius:8px;background:#fafcff}
+.pairViews{display:grid;grid-template-columns:1.07fr 1fr;gap:20px;align-items:start}
+.pairViews strong{font-size:.94rem;display:block;margin:0 0 9px;color:var(--muted)}
+.pairViews .stepActive{color:var(--blue)}
+.pairViews canvas{display:block;width:100%;cursor:crosshair;touch-action:manipulation;border-radius:10px}
+.stepActive+canvas{outline:3px solid #2b64fb;outline-offset:2px}
+#pairTools{margin:14px 0;flex-wrap:wrap;gap:6px}
+#pairCount{font-size:.92rem;font-weight:570}
+#pairTools button{color:var(--blue)}
+#saveTools{border-top:1px solid var(--border);margin-top:18px;padding-top:15px;flex-wrap:wrap}
+#saveTools .primary{margin:0 0 0 auto;width:auto}
+#removeAnchor,#calError{color:#b33147}
+#calError:empty{display:none}
+@media(max-width:1100px){
+  .top{gap:21px}nav{gap:18px}.tools{gap:12px}.tools button{padding-left:12px}
+  #frameTools button,.fieldActions button{padding-inline:11px}
+  .fieldMode .watch h2 i{display:none}
+  .fieldMode .tabs button{padding-inline:10px}
+  .fieldMode .watch{padding:16px}
+}
+@media(max-width:1000px){
+  .tools button span,nav i{display:none}
+  .fieldMode .watch h2{font-size:1.03rem}
+  .fieldMode .watch .between{gap:8px}
+}
+@media(max-width:880px){
+  .workspace.fieldMode{grid-template-columns:minmax(0,1fr)}
+  .top{gap:16px}.brand{font-size:1.25rem}.brand img{width:32px;height:32px}nav{gap:13px}nav a{font-size:.87rem}
+  #calPanel{padding:18px}.cameraRow{align-items:start;flex-direction:column;gap:9px}
+  .pairViews{grid-template-columns:1fr;gap:13px}
+  #calDialog{padding:16px;max-width:94vw}
+  .dimRow{gap:10px}
+}
+@media(max-width:740px){
+  .top{gap:0}nav{justify-content:space-between;max-width:480px}
+  .fieldMode #screen:has(#focusLayer:not([hidden])){margin-top:10px}
+  #calPanel>.between{flex-wrap:wrap}
+  #calPanel h2 i{display:none}
+  .dimRow label{flex-wrap:wrap}
+  .dimRow input[type=number]{width:72px}
+  #calDialog p{font-size:.88rem}
+}
+@media(max-width:460px){
+  .fieldMode .watch{padding:12px}
+  nav{gap:5px}nav a{font-size:.8rem}
+  #calDialog{padding:14px}
+  #frameTools button,.fieldActions button,#anchorList button{font-size:.82rem;padding-inline:10px}
+  .fieldMode .watch h2{font-size:.94rem}
+  .fieldMode .tabs button{padding-inline:7px}
+  #fieldEmpty{padding:12px;font-size:.89rem}
+  .fieldReadout strong,.fieldStats,.check{font-size:.81rem}
+  .fieldReadout .selector{width:98px}
+  .fieldReadout .selector select{font-size:.84rem}
+  #pitchFrame{font-size:.8rem}
+  #calPanel{padding:15px}
+  #calPanel p,#fieldInfo{font-size:.86rem}
+  #pairCount{font-size:.86rem}
+  #saveTools .primary{width:100%}
+  .dimRow label:not(.check){display:grid;grid-template-columns:1fr}
+}
+@media(max-width:360px){
+  nav a{font-size:.74rem}.fieldActions button{padding-inline:5px}
+  #frameTools{justify-content:center}
+  #frameTools .primary{flex:1}
+}

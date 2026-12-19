@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PitchTrack · Dashboard tracking pemain</title>
+<link rel="stylesheet" href="style.css"><link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="analysis.css">
+<link rel="stylesheet" href="pitch.css">
+<link rel="stylesheet" href="performance.css">
+<link rel="stylesheet" href="refine.css">
+<link rel="stylesheet" href="players.css">
+<script src="motion.js" defer></script>
+<script src="app.js" defer></script>
+<script src="analysis.js" defer></script>
+<script src="geometry.js" defer></script>
+<script src="field.js" defer></script>
+<script src="pitch.js" defer></script>
+<script src="kinematics.js" defer></script>
+<script src="performance.js" defer></script>
+<script src="refine.js" defer></script>
+<script src="players.js" defer></script>
+</head>
+<body>
+<header><div class="wrap top">
+<a class="brand" href="#dashboard"><img src="logo.svg" alt="" width="37" height="37">PitchTrack</a>
+<nav><a href="#dashboard" id="homeTab"><i data-icon="grid"></i>Dashboard</a><a href="#players" id="playersTab"><i data-icon="person"></i>Pemain</a><a href="#analisis" id="analysisTab"><i data-icon="chart"></i>Analisis</a><a href="#lapangan" id="pitchTab"><i data-icon="pitch"></i>Lapangan</a><a href="#performa" id="perfTab"><i data-icon="activity"></i>Performa</a><a href="#riwayat" id="historyTab"><i data-icon="history"></i>Riwayat</a></nav>
+<div class="tools"><span id="connection" class="pill"><span class="dot"></span><span id="connectionText">Python lokal</span></span><button class="plain" id="help" aria-label="Panduan"><i data-icon="help"></i><span>Panduan</span></button></div>
+</div></header>
+<main class="wrap">
+<div class="heading"><div><h1 id="title">Tracking pemain</h1><p id="subtitle">Deteksi dan lacak pergerakan pemain dari video pertandingan.</p></div>
+<button class="primary" id="upload"><i data-icon="upload"></i>Unggah video</button>
+<label class="selector" id="clipSelect" hidden><i data-icon="film"></i><select id="clip" aria-label="Video untuk dianalisis"></select><i data-icon="chevron"></i></label></div>
+<section id="roster" hidden>
+<div class="panel" id="rosterEmpty" role="status" hidden></div>
+<div id="rosterReady" hidden>
+<div id="squadStats"></div>
+<div class="rosterGrid">
+<section class="panel" id="rosterList">
+<div class="between"><h2><i data-icon="person"></i>Daftar ID</h2><button class="plain" id="undoRoster">Urungkan</button></div>
+<div class="rosterFilters"><input type="search" id="findPlayer" aria-label="Cari nama, nomor atau ID" placeholder="Cari nama, nomor, ID…"><select id="squad" aria-label="Filter daftar pemain"><option value="">Semua</option><option value="A">Tim A</option><option value="B">Tim B</option><option value="joined">Gabungan</option><option value="open">Belum diisi</option><option value="sub">Pengganti</option></select></div>
+<div id="rosterRows"></div>
+</section>
+<section class="panel" id="playerEditor">
+<div id="identityHeading"></div>
+<form id="identityForm">
+<label>Nama pemain<input id="realName" maxlength="48" placeholder="Belum diisi"></label>
+<label>Nomor punggung<input id="shirtNumber" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="0–99"></label>
+<label>Tim<select id="shirtTeam"><option value="A">Tim A</option><option value="B">Tim B</option><option value="?">Belum pasti</option></select></label>
+<label>Susunan pemain<select id="squadRole"><option value="unknown">Belum ditentukan</option><option value="starter">Pemain awal</option><option value="sub">Pengganti</option></select></label>
+<div class="formActions"><span id="ocrHint"></span><button class="primary" id="savePlayer">Simpan profil</button></div>
+</form>
+<div id="fragmentList"></div>
+<div class="joinArea"><h2><i data-icon="motion"></i>Gabungkan ID</h2>
+<p>Pilih lintasan dari pemain yang sama. ID dengan waktu bertumpuk atau tim berbeda tidak dapat digabung.</p>
+<select id="joinTarget" aria-label="ID yang akan digabung"></select>
+<div id="matchPreview"></div></div>
+</section>
+</div>
+<div class="panel" id="rosterExport"></div>
+</div></section>
+<section class="panel" id="refineBar" aria-label="Ringkasan hasil" hidden>
+<div class="refineTop">
+<div id="refineLabel"><i data-icon="pitch"></i><div><h2 id="refineTitle">Hasil tracking</h2><p id="refineText" role="status"></p></div></div>
+<div class="refineTools">
+<a id="refinePitch" href="#lapangan">Periksa lapangan</a>
+<a href="#players" class="button"><i data-icon="person"></i>Registri pemain</a>
+<button id="recalibrate" hidden>Perbarui analisis</button>
+</div></div>
+<div id="refinePlayer" hidden><strong id="teamName"></strong><span id="sourceList"></span><span id="trackQuality"></span></div>
+</section>
+<div class="panel" id="analysisMessage" role="status" hidden></div>
+<section id="perfSummary" aria-label="Ringkasan performa" hidden>
+<div class="panel metric"><i data-icon="motion"></i><div>Jarak tempuh<strong id="totalMeters"></strong></div></div>
+<div class="panel metric"><i data-icon="activity"></i><div>Kecepatan rata-rata<strong id="avgSpeed"></strong></div></div>
+<div class="panel metric"><i data-icon="gauge"></i><div>Kecepatan puncak<strong id="topSpeed"></strong></div></div>
+<div class="panel metric"><i data-icon="bolt"></i><div>Jumlah sprint<strong id="totalRuns"></strong></div></div>
+</section>
+<div id="workspace" class="workspace">
+<section class="panel watch">
+<div class="between" id="perfHeading" hidden><h2><i data-icon="person"></i>Video pemain</h2><label class="selector"><select id="perfId" aria-label="ID pemain untuk performa"></select><i data-icon="chevron"></i></label></div>
+<div class="between" id="refHeading" hidden><h2><i data-icon="monitor"></i>Video acuan</h2><label class="check"><input id="showLines" type="checkbox" checked> Garis lapangan</label></div>
+<div class="between" id="videoHeading"><h2><i data-icon="monitor"></i>Pratinjau video</h2><div class="tabs"><button id="original">Asli</button><button id="result" class="active">Hasil tracking</button></div></div>
+<div class="between" id="mapHeading" hidden><h2><i data-icon="motion"></i>Peta gerak</h2>
+<div class="tabs"><button id="heat" aria-pressed="true" class="active">Heatmap</button><button id="path" aria-pressed="false">Lintasan</button></div></div>
+<div id="screen">
+<video id="player" preload="metadata" playsinline></video>
+<canvas id="mapLayer" hidden aria-hidden="true"></canvas>
+<canvas id="focusLayer" hidden aria-label="Posisi pemain dalam video"></canvas>
+<div id="unavailable" hidden>Pratinjau belum tersedia.</div>
+<div class="controls">
+<input type="range" id="seek" aria-label="Posisi video" value="0" max="1000">
+<div class="playbar">
+<button id="play" aria-label="Putar video" data-icon="play"></button>
+<button id="audio" aria-label="Aktifkan audio" data-icon="muted"></button>
+<span id="time">00:00 / 00:00</span><span class="grow"></span>
+<button id="speed" aria-label="Kecepatan video">1×</button>
+<button id="full" data-icon="full" aria-label="Layar penuh"></button>
+</div>
+</div>
+</div>
+<div id="mapCaption" hidden>
+<div id="mapTools" class="between"><div id="legend"></div><button class="plain open" id="saveMap"><i data-icon="download"></i>Simpan PNG</button></div>
+<div class="between" id="frameTools" hidden>
+<div class="frameStepper"><button id="backFrame" aria-label="Frame sebelumnya">−</button><output id="pitchFrame"></output><button id="nextFrame" aria-label="Frame berikutnya">+</button></div>
+<button id="editAnchor" class="primary" disabled>Tandai acuan</button></div>
+<div class="interval"><div class="between"><strong>Rentang analisis</strong><button id="resetPeriod" class="plain">Seluruh video</button></div>
+<div class="rangeRow"><output id="startTime" for="startRange"></output><div id="period">
+<input type="range" id="startRange" aria-label="Awal analisis" min="0"><input type="range" id="endRange" aria-label="Akhir analisis" min="0">
+</div><output id="endTime" for="endRange"></output></div></div>
+</div>
+<div class="videoInfo" id="videoInfo"><div class="fileIcon"><i data-icon="film"></i></div>
+<div class="grow"><div class="fileLine"><strong id="filename"></strong><small id="example">Contoh</small></div><p id="meta"></p></div>
+<button class="plain open" id="openResult" aria-label="Buka hasil" title="Buka hasil"><i data-icon="external"></i><span>Buka hasil</span></button></div>
+</section>
+<section class="panel status" id="process">
+<div class="between"><h2><i data-icon="activity"></i>Status proses</h2><span id="badge" role="status"></span></div>
+<div class="progressLabel between"><span>Progres keseluruhan</span><strong id="percent"></strong></div>
+<progress max="100" value="0" id="progress" aria-label="Progres keseluruhan"></progress>
+<ol id="steps"></ol>
+<div class="output" id="output"></div>
+</section>
+<section class="panel status" id="profile" hidden>
+<div class="between"><h2><i data-icon="person"></i>Detail pemain</h2><span id="visibleNow" class="chip"></span></div>
+<label class="selector"><select id="trackId" aria-label="ID pemain"></select><i data-icon="chevron"></i></label>
+<p id="pickHint">Pilih ID atau klik pemain di video. ID tracking bisa berubah saat pemain tertutup.</p>
+<div class="summary"><div class="between"><span>Waktu terlihat</span><strong id="seenTime"></strong></div>
+<progress id="coverage" max="1" aria-label="Proporsi frame terdeteksi"></progress>
+<div id="frameCount"></div></div>
+<dl id="details">
+<div><dt>Pertama terlihat</dt><dd><button class="plain jump" id="firstSeen"></button></dd></div>
+<div><dt>Terakhir terlihat</dt><dd><button class="plain jump" id="lastSeen"></button></dd></div>
+<div><dt>Skor deteksi rata-rata</dt><dd id="meanScore"></dd></div>
+<div><dt>Segmen lintasan</dt><dd id="segments"></dd></div>
+</dl>
+<p class="mapNote">Posisi mengikuti gambar video. <a href="#lapangan">Buka Lapangan</a> untuk memetakan gerakan dalam meter.</p>
+<button class="primary" id="exportTrack"><i data-icon="download"></i>Unduh CSV pemain</button>
+</section>
+<section class="panel watch" id="pitchPane" hidden>
+<div class="between"><h2><i data-icon="pitch"></i>Lapangan 2D</h2>
+<div class="tabs"><button id="fieldPath" aria-pressed="false">Lintasan</button><button id="fieldHeat" class="active" aria-pressed="true">Heatmap</button></div></div>
+<div id="fieldStage"><canvas id="tactics" width="1320" height="854" aria-label="Peta posisi pemain dalam meter"></canvas><div id="fieldEmpty" role="status"></div></div>
+<div class="between fieldReadout"><label class="selector"><select id="fieldId" aria-label="Pemain di lapangan"></select><i data-icon="chevron"></i></label><strong id="position"></strong></div>
+<div class="between fieldStats"><span id="mappedCount"></span><span id="fieldSize"></span></div>
+<div class="fieldActions"><button id="fieldPNG" disabled><i data-icon="download"></i>Simpan PNG</button><button id="fieldCSV" disabled><i data-icon="download"></i>Unduh CSV</button></div>
+</section>
+<section id="perfPane" class="panel watch" hidden>
+<div class="between"><h2><i data-icon="activity"></i>Kecepatan</h2><strong id="speedNow"></strong></div>
+<div id="perfMessage" role="status"></div>
+<div id="speedView" hidden>
+<div class="chartLegend"><span>km/jam</span><span id="thresholdLegend"></span></div>
+<div id="speedPlot"><canvas id="speedGraph" aria-label="Grafik kecepatan pemain berdasarkan waktu"></canvas>
+<div id="graphCursor"></div><input type="range" id="graphSeek" aria-label="Pilih waktu pada grafik kecepatan"></div>
+<div class="between chartActions"><span id="measuredTime"></span><button id="peakJump" class="plain">Lihat puncak</button></div>
+</div>
+<p id="perfNote"></p>
+<button id="speedCSV" class="primary" disabled><i data-icon="download"></i>Unduh CSV performa</button>
+</section>
+</div>
+<section class="panel" id="sprintPanel" hidden>
+<div class="between"><h2><i data-icon="bolt"></i>Sprint pemain</h2><button id="runCSV" class="plain"><i data-icon="download"></i>CSV sprint</button></div>
+<form id="runSettings">
+<label>Ambang kecepatan <span><input id="minSpeed" type="number" required min="1" max="45" step="0.1" inputmode="decimal" value="25"> km/jam</span></label>
+<label>Durasi minimum <span><input id="minTime" type="number" required min="0.1" max="60" step="0.1" inputmode="decimal" value="0.5"> detik</span></label>
+<button type="submit">Terapkan</button><button id="resetRuns" type="button" class="plain">Atur ulang</button>
+</form>
+<p id="runSummary" role="status"></p>
+<div id="eventList" class="tablewrap"><table><thead><tr><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Jarak</th><th>Puncak</th><th>Aksi</th></tr></thead><tbody id="runRows"></tbody></table></div>
+</section>
+<section class="panel" id="calPanel" hidden>
+<div class="between"><h2><i data-icon="motion"></i>Kalibrasi kamera</h2><span class="chip" id="camMode"></span></div>
+<p id="calHint"></p>
+<div id="anchorList"></div>
+<div class="cameraRow"><button id="cameraButton">Ikuti kamera</button><p id="cameraInfo" role="status"></p><a class="button primary" href="#performa">Lihat performa</a></div>
+<div id="fieldInfo"></div>
+</section>
+<section class="panel history" id="trackList" hidden>
+<div class="between"><h2><i data-icon="chart"></i>Visibilitas pemain <small id="idCount"></small></h2><div id="trackFilters"><label class="selector" id="groupFilter" hidden><select id="teamFilter" aria-label="Filter tim"><option value="">Semua tim</option><option value="A">Tim A</option><option value="B">Tim B</option><option value="?">Belum pasti</option></select><i data-icon="chevron"></i></label><input type="search" id="filterId" inputmode="numeric" placeholder="Cari ID…" aria-label="Cari ID pemain"></div></div>
+<div class="tablewrap"><table><thead><tr><th>ID tracking</th><th>Waktu terlihat</th><th>Deteksi dalam rentang analisis</th><th>Cakupan</th></tr></thead><tbody id="trackRows"></tbody></table></div>
+<button class="plain" id="moreIds">Tampilkan lainnya</button>
+</section>
+<section class="panel history" id="history">
+<div class="between"><h2><i data-icon="history"></i><span id="historyTitle">Riwayat terbaru</span></h2>
+<a href="#riwayat" id="seeAll">Lihat semua</a><input type="search" placeholder="Cari video…" aria-label="Cari video" id="search" hidden></div>
+<div class="tablewrap"><table><thead><tr><th>Video</th><th>Durasi</th><th>Waktu proses</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<footer><i data-icon="shield"></i>Video dan hasil pemrosesan tersimpan di komputer ini.</footer>
+</main>
+<dialog id="dialog"><div class="between"><h2 id="dialogTitle"></h2><button id="close" aria-label="Tutup" class="plain" data-icon="x"></button></div><div id="dialogBody"></div></dialog>
+<dialog id="calDialog" aria-labelledby="calTitle">
+<div class="between"><h2 id="calTitle">Kalibrasi lapangan</h2><button id="dismissCal" class="plain" data-icon="x" aria-label="Tutup"></button></div>
+<p>Pilih perpotongan garis di video, lalu pilih titik yang sama pada denah. Buat minimal 4 pasangan yang tersebar. Gunakan 6 atau lebih untuk memeriksa kecocokan. Ukuran lapangan berlaku untuk seluruh video.</p>
+<div class="dimRow"><label>Panjang (m) <input id="pitchLength" type="number" min="45" max="130" step="0.1"></label><label>Lebar (m) <input id="pitchWidth" type="number" min="25" max="100" step="0.1"></label><label class="check"><input type="checkbox" id="snap" checked> Tempel ke marka</label></div>
+<div class="pairViews"><div><strong id="videoStep">1. Titik di video</strong><canvas id="frameCanvas" aria-label="Tandai titik pada gambar video"></canvas></div>
+<div><strong id="pitchStep">2. Titik di denah</strong><canvas id="pitchCanvas" aria-label="Pilih lokasi acuan yang sama di lapangan"></canvas></div></div>
+<div class="between" id="pairTools"><span id="pairCount"></span><div><button id="undoPoint" class="plain">Urungkan</button><button id="clearPoints" class="plain">Kosongkan</button></div></div>
+<label class="check"><input id="sceneCut" type="checkbox"> Sudut kamera baru mulai frame ini</label>
+<p id="calError" role="alert"></p>
+<div class="between" id="saveTools"><button id="removeAnchor" class="plain">Hapus acuan</button><button id="saveAnchor" class="primary">Simpan kalibrasi</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

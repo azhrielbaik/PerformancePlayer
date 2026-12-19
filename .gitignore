@@ -1,0 +1,57 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# AI models
+models/
+*.pt
+*.pth
+*.onnx
+*.weights
+
+# Local user data
+data/
+outputs/
+runs/
+
+# Videos
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+
+# Third-party sample media
+pitchtrack/dist/sample/*.jpg
+pitchtrack/dist/sample/state.json
+
+# Local previews
+Pratinjau*.jpg
+
+# Temporary files
+.qa/
+.cache/
+qa-*
+*.log
+*.tmp
+*.cache
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Future React integration
+node_modules/

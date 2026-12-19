@@ -1,0 +1,64 @@
+#roster{--gap:20px}
+#roster p,#roster small,#rosterEmpty,#ocrHint{color:var(--muted);font-size:.88rem;line-height:1.5}
+#roster small{display:block;font-size:.81rem;margin-top:3px;background:none;padding:0;font-weight:450}
+#dialog:has(#partVideo){max-width:min(94%,980px)}
+#segmentStage{position:relative}
+#partVideo,#partBox{width:100%;max-height:70vh;display:block;object-fit:contain;border-radius:10px}
+#partVideo{background:#151f2b}
+#partBox{position:absolute;inset:0;height:100%;pointer-events:none}
+.fragment button[data-split]{margin-left:0}
+#roster h2{font-size:1.09rem}
+#rosterEmpty{display:flex;flex-direction:column;align-items:center;gap:18px;padding:36px;text-align:center}
+#squadStats,.rosterGrid{display:grid;gap:var(--gap)}
+#squadStats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:var(--gap)}
+#squadStats .panel{padding:18px 22px}
+#squadStats span{color:#465671;font-size:.91rem;font-weight:550}
+#squadStats strong{display:block;font-size:1.65rem;margin-top:6px;letter-spacing:-.04em}
+#squadStats div:nth-child(3) span:before,#squadStats div:nth-child(4) span:before{content:"";display:inline-block;vertical-align:1px;width:10px;height:10px;background:#35dffc;border-radius:50%;margin-right:7px}
+#squadStats div:nth-child(4) span:before{background:#ffdd31}
+.rosterGrid{grid-template-columns:minmax(325px,.76fr) minmax(0,1.45fr);align-items:start}
+#rosterList,#playerEditor{padding:22px;scroll-margin-top:12px}
+.rosterFilters{margin:16px 0}
+#roster input,#roster select{font:inherit;font-size:.9rem;color:var(--ink);padding:11px 12px;border:1px solid #d6dce7;border-radius:9px;width:100%;min-width:0;background:white}
+#roster select{cursor:pointer}
+#roster .rosterFilters select{width:40%;max-width:145px;flex:none}
+#rosterRows{max-height:680px;overflow:auto;padding-right:6px;scrollbar-width:thin}
+#rosterRows button{width:100%;padding:10px;margin:0 0 4px;border-color:transparent;white-space:normal;justify-content:flex-start;text-align:left;font-size:.94rem;font-weight:500}
+#rosterRows button[aria-pressed=true]{border-color:#b2c8ff;background:#f0f5ff;color:var(--blue)}
+#rosterRows b{font-weight:650;overflow-wrap:anywhere}
+#rosterRows em{margin-left:auto;font-size:.75rem;color:#335bc1;background:#e7efff;font-style:normal;padding:4px 7px;border-radius:7px;white-space:nowrap}
+#rosterRows .teamDot{margin-right:6px;width:9px;height:9px}
+#roster img{object-fit:contain;width:44px;height:56px;flex:none;border-radius:7px;background:#eaf1ec}
+#identityHeading img,.matchPair img{width:60px;height:80px;border-radius:10px}
+#identityHeading>div{min-width:0;overflow-wrap:anywhere}
+#identityHeading h2{font-size:1.32rem;margin-bottom:5px;display:block}
+#identityHeading .plain,.fragment .plain{margin-left:auto}
+#identityForm{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px 18px;margin:20px 0}
+#identityForm label{font-size:.86rem;font-weight:580;color:#465671}
+#identityForm input,#identityForm select{display:block;margin-top:7px;font-weight:450}
+.formActions{grid-column:1/-1;justify-content:space-between}
+#fragmentList,.joinArea{border-top:1px solid var(--border);padding-top:20px;margin-top:20px}
+.fragment{margin-top:12px;font-size:.91rem;font-weight:550}
+.fragment small,.matchPair small{font-weight:430}
+#roster .fragment img{width:36px;height:48px}
+.joinArea p{margin:8px 0 14px}
+.matchPair{margin:14px 0;gap:10px}
+.matchPair>div{flex:1;min-width:0;padding:12px;background:#f5f8fd;border-radius:10px;font-size:.91rem;font-weight:600}
+#rosterExport{flex-wrap:wrap;padding:18px 22px;margin-top:var(--gap)}
+#rosterExport p{flex:1;min-width:200px}
+#mergeNow{color:var(--blue);background:var(--light);border-color:#d0ddff}
+@media(max-width:1290px){.top{gap:20px}nav{gap:14px}nav i{display:none}}
+@media(max-width:990px){.top{gap:10px}nav a{font-size:.82rem}nav{gap:9px}#roster{--gap:14px}#squadStats .panel,#rosterList,#playerEditor{padding:15px}.matchPair>div{flex-wrap:wrap}.formActions{flex-wrap:wrap}}
+@media(max-width:880px){.top{height:auto;flex-wrap:wrap;gap:0;padding-top:12px}nav{order:2;height:46px;width:100%;max-width:620px;justify-content:space-between;gap:10px;margin-top:6px}.tools{order:1}.brand{margin-right:auto}nav a{font-size:.9rem}}
+@media(max-width:820px){.rosterGrid{grid-template-columns:1fr}#rosterRows{max-height:260px}#squadStats{grid-template-columns:repeat(2,minmax(0,1fr))}#identityHeading{flex-wrap:wrap}}
+@media(max-width:560px){
+  .top{gap:0}nav{gap:4px;overflow-x:auto;scrollbar-width:thin}nav a{font-size:clamp(.65rem,3.08vw,.85rem)}
+  .fragment{gap:7px;flex-wrap:wrap}.fragment .plain{font-size:.81rem}
+  #roster{--gap:10px}#squadStats .panel{padding:12px}#squadStats span,#squadStats small{font-size:.76rem}
+  #squadStats strong{font-size:1.38rem}#identityForm{grid-template-columns:1fr 1fr;gap:12px 8px}
+  #identityForm label{font-size:.78rem}#roster input,#roster select{padding:10px 7px;font-size:.84rem}
+  #identityHeading .plain{margin-left:0}#rosterExport{padding:14px;gap:8px}#rosterExport .button{font-size:.84rem;padding:0 10px}
+  .matchPair>div{padding:8px;flex-direction:column;align-items:flex-start}
+  #roster small{font-size:.76rem}.matchPair{align-items:stretch}#rosterRows button{padding:7px}
+  #rosterRows{max-height:218px}.refineTools{max-width:100%}
+}
