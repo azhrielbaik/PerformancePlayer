@@ -1,4 +1,4 @@
-importScripts('motion.js');
+importScripts('motion.js'+self.location.search);
 self.onmessage = async ({data:url}) => {
   try {
     const response = await fetch(url);

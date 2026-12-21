@@ -66,7 +66,7 @@ const analysis = (() => {
     $('refinePlayer').hidden=true;
     $('groupFilter').hidden=true;
     message('Membaca hasil tracking lokal…');
-    const reader=worker=new Worker('read-tracks.js');
+    const reader=worker=new Worker('read-tracks.js?v=2');
     function failed(){
       if(worker!==reader)return;
       reader.terminate();

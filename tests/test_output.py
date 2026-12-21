@@ -3,8 +3,23 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request, Response
 import app
+
+
+class DashboardCacheTests(unittest.IsolatedAsyncioTestCase):
+    async def test_revalidate_ui_files_without_disabling_media_cache(self):
+        async def serve(request):
+            return Response()
+
+        for path,expected in [('/', 'no-cache'), ('/index.html', 'no-cache'),
+                              ('/layout.css', 'no-cache'), ('/app.js', 'no-cache'),
+                              ('/logo.svg', 'no-cache'), ('/sample/tracking.mp4', None),
+                              ('/api/jobs', 'no-store')]:
+            with self.subTest(path=path):
+                request=Request(dict(type='http',method='GET',path=path,headers=[],query_string=b'v=2'))
+                response=await app.local_only(request,serve)
+                self.assertEqual(response.headers.get('Cache-Control'),expected)
 
 
 class CurrentOutputTests(unittest.TestCase):

@@ -113,7 +113,6 @@ function showHistory(){
     if(link.classList.contains('active'))link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
-  document.title=$('title').textContent+' · PitchTrack';
   for(const id of ['upload','history','videoHeading','videoInfo','process']) $(id).hidden=inspect;
   for(const id of ['clipSelect','mapHeading','mapCaption','profile','mapLayer','focusLayer']) $(id).hidden=!inspect;
   $('workspace').classList.toggle('fieldMode',fieldMode());
@@ -132,10 +131,10 @@ function showHistory(){
     $('mapHeading').hidden=$('profile').hidden=true;
   }else pitchUI.hide();
   if(roster){
-    player.pause();analysis.hide();
-    $('workspace').hidden=$('refineBar').hidden=$('upload').hidden=$('history').hidden=true;
     $('title').textContent='Registri pemain';
     $('subtitle').textContent='Periksa identitas, nomor punggung, dan sambungan lintasan dalam satu video.';
+    player.pause();analysis.hide();
+    $('workspace').hidden=$('refineBar').hidden=$('upload').hidden=$('history').hidden=true;
     registryUI.show(selected());
     return;
   }
@@ -154,6 +153,7 @@ function showHistory(){
 }
 function render(){
   showHistory();
+  document.title=$('title').textContent+' · PitchTrack';
   if(location.hash==='#players')return;
   const j=selected();
   if(!j){

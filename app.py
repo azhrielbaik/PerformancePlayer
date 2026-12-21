@@ -69,6 +69,9 @@ async def local_only(request: Request, call_next):
     response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'"
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
+    elif request.url.path == "/" or request.url.path.endswith((".html", ".css", ".js", ".svg")):
+        # Revalidate the dashboard on reload while retaining the local media cache.
+        response.headers["Cache-Control"] = "no-cache"
     return response
 
 
