@@ -1,7 +1,7 @@
 #refineBar{margin-bottom:20px;padding:18px 22px}
 .refineTop,#refineLabel,.refineTools,#refinePlayer,#teamName,#trackFilters{display:flex;align-items:center;gap:14px}
 .refineTop{justify-content:space-between}
-#refineLabel>i{background:var(--light);color:var(--blue);width:42px;height:42px;justify-content:center;align-items:center;border-radius:12px;flex:none}
+#refineLabel>i{background:var(--light);color:var(--accent);width:42px;height:42px;justify-content:center;align-items:center;border-radius:12px;flex:none}
 #refineLabel svg{width:24px;height:24px}
 #refineTitle{font-size:1.02rem}
 #refineText{font-size:.88rem;color:var(--muted);line-height:1.5;margin-top:4px}
@@ -9,7 +9,7 @@
 #refinePlayer{border-top:1px solid var(--border);padding-top:13px;margin-top:15px}
 #teamName{gap:8px;color:var(--ink)}
 #trackQuality{margin-left:auto;font-weight:580;color:#087962}
-#refinePitch{color:var(--blue);font-size:.91rem;font-weight:600}.chip.pending{color:#99500a;background:#fff3df}
+#refinePitch{color:var(--accent);font-size:.91rem;font-weight:600}.chip.pending{color:#99500a;background:#fff3df}
 .teamDot{display:inline-block;flex:none;width:11px;height:11px;border:1px solid #0002;border-radius:50%;background:#c7b2ff}
 .teamDot.a{background:#35dffc}.teamDot.b{background:#ffdd31}
 #trackFilters{justify-content:flex-end;max-width:100%;gap:10px}

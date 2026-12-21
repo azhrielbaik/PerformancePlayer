@@ -114,6 +114,7 @@ def public_job(job):
         return view
     view['progress']=80
     if result['available']:
+        result.update(lineup=identity.get('lineup',False),review=identity.get('review',0))
         view.update(tracks=identity['total'],stage=4,progress=90)
         output=registry_path(key)
         view['jsonSize']=(output/'tracking.json').stat().st_size
@@ -402,7 +403,8 @@ def registry_state(key,reg):
     rendered=(marker.exists() and json.loads(marker.read_text())['revision']==reg['revision']
               and (marker.parent/'tracking.mp4').is_file() and (marker.parent/'cover.jpg').is_file())
     return dict(state='done',revision=reg['revision'],rendered=rendered,
-                total=len(reg['players']),count=len(reg['fragments']))
+                lineup=bool(reg.get('lineup')),review=reg.get('stats',{}).get('review',0),
+                total=reg.get('stats',{}).get('slots',len(reg['players'])),count=len(reg['fragments']))
 
 
 for key,report in v5_status.items():
@@ -484,7 +486,7 @@ def fragment(key: str,member: int,rev: str):
             raise HTTPException(409,'Registri berubah. Muat ulang halaman.')
     boxes={}
     for row in rows(path):
-        for p in row['players']:
+        for p in row['players']+row.get('unassigned',[]):
             if p.get('fragmentId',p.get('v5Id'))==member:
                 boxes[row['frame']]=p['bbox']
                 break

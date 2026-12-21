@@ -1,5 +1,8 @@
 const $ = id => document.getElementById(id);
 const icons = {
+ menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+ cpu:'<rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1.5q0-4.5 7-4.5t7 4.5V20m0-15a3.5 3.5 0 0 1 0 6.5m2 3c3 .8 4 2 4 4.5v1"/>',
  gauge:'<path d="M3 18a10 10 0 1 1 18 0M12 14l5-6"/><circle cx="12" cy="14" r="1.8"/>',
  bolt:'<path d="m14 2-11 12h8l-1 8 11-13h-8z"/>',
  pitch:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 5v14M2 9h3v6H2m20-6h-3v6h3"/><circle cx="12" cy="12" r="3"/>',
@@ -44,6 +47,18 @@ function url(j,type,download=false){
 }
 const player = $('player'), dialog=$('dialog');
 let jobs=[], sample, active, mode, mediaKey, online=false, prev='', loading=false, toastTimer, hideTimer;
+function toggleMenu(open){
+  $('menuToggle').setAttribute('aria-expanded',String(open));
+  $('menuToggle').setAttribute('aria-label',open?'Tutup navigasi':'Buka navigasi');
+  $('menuToggle').innerHTML=icon(open?'x':'menu');
+}
+$('menuToggle').onclick=()=>toggleMenu($('menuToggle').getAttribute('aria-expanded')!=='true');
+document.addEventListener('click',e=>{
+  if(!e.composedPath().includes($('menuToggle'))&&$('menuToggle').getAttribute('aria-expanded')==='true')toggleMenu(false);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('menuToggle').getAttribute('aria-expanded')==='true'){toggleMenu(false);$('menuToggle').focus()}
+});
 const selected=()=>jobs.find(j=>j.id===active)||jobs[0];
 const archive=()=>location.hash==='#riwayat';
 const fieldMode=()=>location.hash==='#lapangan';
@@ -62,7 +77,7 @@ $('help').onclick=()=>modal('Panduan tracking',`<ol>
 <li><b>Unggah video pertandingan.</b> Pilih klip dari komputer, lalu klik Mulai tracking.</li>
 <li><b>Pantau proses.</b> YOLO11n mendeteksi orang di setiap frame. ByteTrack mencocokkan posisi untuk mempertahankan ID saat pemain bergerak.</li>
 <li><b>Periksa hasil.</b> Setelah pencocokan pemain selesai, aplikasi merender satu video dengan kotak dan jejak. Pilih Asli untuk melihat rekaman sumber.</li>
-<li><b>Registri pemain.</b> Buka Pemain untuk memeriksa sambungan, mengisi nama dan nomor, serta menandai pemain awal atau pengganti. Gunakan Pisahkan atau Urungkan untuk memperbaiki kesalahan. Render ulang video setelah mengedit.</li>
+<li><b>Registri pemain.</b> Tim A memakai ID 1–11 dan Tim B memakai ID 12–22, termasuk kiper. Buka Pemain → Tinjau potongan untuk mencocokkan lintasan yang belum masuk statistik. Pemain pengganti memakai ID lapangan yang sama dengan statistik terpisah. Render ulang video setelah mengedit.</li>
 <li><b>Periksa ID.</b> Biru muda menunjukkan Tim A, kuning Tim B, dan ungu menandai tim yang belum pasti. Label tim bersifat perkiraan. Tinjau cuplikan asal saat memeriksa sambungan dan gunakan filter tim di tabel visibilitas.</li>
 <li><b>Analisis gerak.</b> Di Analisis, pilih video dan ID atau klik pemain di video. Geser batas waktu untuk membandingkan heatmap dan lintasan pada bagian tertentu. Warna merah menandai area yang paling sering teramati dalam pilihan itu. Garis terputus saat deteksi hilang.</li>
 <li><b>Kalibrasi lapangan.</b> Periksa ukuran dan garis putus-putus di Lapangan. Jika acuan otomatis tidak tersedia atau bergeser, tandai minimal empat pasang titik di video dan denah. Gunakan Ikuti kamera untuk mengoreksi pergeseran dan zoom. Klik Perbarui analisis setelah memperbaiki kalibrasi.</li>
@@ -72,17 +87,33 @@ $('help').onclick=()=>modal('Panduan tracking',`<ol>
 function showHistory(){
   refineUI.show(selected());
   const roster=location.hash==='#players';
+  const dashboard=!roster&&!archive()&&!inspecting();
+  const job=selected(),result=job?.result;
+  document.body.classList.toggle('dashboard',dashboard);
+  $('overview').hidden=!dashboard||!result?.available||!result.lineup;
+  if(!$('overview').hidden){
+    $('overviewPlayers').innerHTML=Number(job.tracks)+' <em>/ 22</em>';
+    $('overviewReview').textContent=result.review;
+    $('overviewAnchors').textContent=result.anchors;
+    $('overviewCalibration').textContent=result.anchors?(result.automatic?'Kalibrasi otomatis':'Kalibrasi manual'):'Belum dikalibrasi';
+  }
+  if(dashboard&&!result?.warning&&!result?.stale&&result?.lineup)$('refineBar').hidden=true;
   $('roster').hidden=!roster;
   $('playersTab').classList.toggle('active',roster);
   const all=archive();
   const inspect=inspecting();
   $('workspace').hidden=all;
-  $('title').textContent=inspect?'Analisis pergerakan':all?'Riwayat proses':'Tracking pemain';
-  $('subtitle').textContent=inspect?'Lihat area yang sering ditempati dan lintasan setiap ID di video.':all?'Buka kembali video dan hasil tracking di komputer ini.':'Deteksi dan lacak pergerakan pemain dari video pertandingan.';
+  $('title').textContent=inspect?'Analisis pergerakan':all?'Riwayat proses':'Dashboard';
+  $('subtitle').textContent=inspect?'Lihat area yang sering ditempati dan lintasan setiap ID di video.':all?'Buka kembali video dan hasil tracking di komputer ini.':'Pantau proses tracking dan hasil analisis pertandingan.';
   $('homeTab').classList.toggle('active',!all&&!inspect&&!roster);$('historyTab').classList.toggle('active',all);
   $('analysisTab').classList.toggle('active',inspect&&!fieldMode()&&!perfMode());
   $('perfTab').classList.toggle('active',perfMode());
   $('pitchTab').classList.toggle('active',fieldMode());
+  for(const link of document.querySelectorAll('#navigation a')){
+    if(link.classList.contains('active'))link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  document.title=$('title').textContent+' · PitchTrack';
   for(const id of ['upload','history','videoHeading','videoInfo','process']) $(id).hidden=inspect;
   for(const id of ['clipSelect','mapHeading','mapCaption','profile','mapLayer','focusLayer']) $(id).hidden=!inspect;
   $('workspace').classList.toggle('fieldMode',fieldMode());
@@ -124,15 +155,23 @@ function showHistory(){
 function render(){
   showHistory();
   if(location.hash==='#players')return;
-  const j=selected(); if(!j)return;
+  const j=selected();
+  if(!j){
+    $('workspace').hidden=true;
+    if(!inspecting()){
+      $('analysisMessage').hidden=archive();
+      $('analysisMessage').textContent='Unggah video pertandingan untuk mulai melacak pemain.';
+    }
+    return;
+  }
   const done=j.status==='done', ready=refineUI.available(j), info=j.result;
   $('badge').innerHTML=badge(j);$('percent').textContent=j.progress+'%';$('progress').value=j.progress;
   $('filename').textContent=j.name;$('filename').title=j.name;$('example').hidden=j.id!=='sample';
   $('meta').textContent=[j.width&&j.width+' × '+j.height,j.fps&&j.fps+' FPS',size(j.size)].filter(Boolean).join('   ·   ');
   $('openResult').hidden=!done;$('result').disabled=!done;
-  const steps=[['Unggah video','File video lokal'],['Deteksi pemain','YOLO11n'],['Tracking pemain','ByteTrack']];
+  const steps=[['Unggah video','Video lokal'],['Deteksi pemain','YOLO11n'],['Tracking pemain','ByteTrack']];
   if(j.id!=='sample')steps.push(['Pencocokan pemain','Kalibrasi, tim, dan identitas']);
-  steps.push(['Render video','Bounding box dan jejak gerak']);
+  steps.push(['Render video','Kotak dan jejak pemain']);
   $('steps').innerHTML=steps.map(([title,desc],i)=>{
     const complete=i<j.stage, failed=i===j.stage&&j.status==='error', current=i===j.stage&&j.status==='running';
     const note=complete&&j.times[i]!=null?escapeText(duration(j.times[i])):current&&j.frames&&j.current?Math.min(99,Math.floor(100*j.current/j.frames))+'%':failed?'Gagal':'';
@@ -146,7 +185,12 @@ function render(){
     const el=document.createElement(tag);el.className=cls;el.textContent=text;output.append(el);return el;
   };
   if(ready){
-    if(j.tracks)add('a','Analisis gerak','button primary').href='#analisis';
+    if(j.tracks){
+      const link=add('a','Analisis gerak','button primary');
+      link.href='#analisis';
+      link.insertAdjacentHTML('afterbegin',icon('chart'));
+    }
+    else if(info?.review)add('a','Tinjau potongan pemain','button primary').href='#players';
     else add('p','Tidak ada lintasan yang cukup panjang pada klip ini.');
   }
   if(!done){
@@ -173,8 +217,11 @@ function render(){
 }
 function switchMode(next,keep=true){
   const pos=keep?player.currentTime:0, playing=keep&&!player.paused, j=selected();
+  $('centerPlay').hidden=inspecting()||!player.paused;
   mode=next; const tracking=mode==='video';
   $('original').classList.toggle('active',!tracking);$('result').classList.toggle('active',tracking);
+  $('original').setAttribute('aria-pressed',String(!tracking));
+  $('result').setAttribute('aria-pressed',String(tracking));
   $('unavailable').hidden=true;
   if(inspecting())player.removeAttribute('poster');
   else player.poster=tracking?url(j,'cover'):j.poster?url(j,'poster'):'';
@@ -192,12 +239,13 @@ function syncTime(){
   $('seek').style.setProperty('--pos',$('seek').value/10+'%');
 }
 async function play(){try{await player.play()}catch{toast('Pemutar belum siap. Coba lagi setelah render selesai.')}}
-$('play').onclick=player.onclick=()=>player.paused?play():player.pause();
+$('centerPlay').onclick=$('play').onclick=player.onclick=()=>player.paused?play():player.pause();
 function syncPlay(){
+  $('centerPlay').hidden=inspecting()||!player.paused;
   $('play').innerHTML=icon(player.paused?'play':'pause');$('play').ariaLabel=player.paused?'Putar video':'Jeda';wake();
 }
 player.onplay=player.onpause=syncPlay;player.ontimeupdate=syncTime;
-player.onerror=()=>{$('unavailable').hidden=false;$('unavailable').textContent='Pratinjau tidak tersedia untuk format ini.'};
+player.onerror=()=>{$('centerPlay').hidden=true;$('unavailable').hidden=false;$('unavailable').textContent='Pratinjau tidak tersedia untuk format ini.'};
 player.muted=true;
 $('audio').onclick=()=>{player.muted=!player.muted;$('audio').innerHTML=icon(player.muted?'muted':'volume');$('audio').ariaLabel=player.muted?'Aktifkan audio':'Bisukan'};
 $('seek').oninput=()=>{
@@ -230,7 +278,7 @@ async function refresh(force=false){
   }finally{
     loading=false;
     $('connection').classList.toggle('error',!online);
-    $('connectionText').textContent=online?'Python lokal':'Terputus';
+    $('connectionText').textContent=online?'Terhubung':'Terputus';
   }
 }
 async function mutate(path,method){

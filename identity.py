@@ -8,6 +8,7 @@ import uuid
 import numpy as np
 
 import appearance
+import lineup
 import pitch
 from refine import fragments_path, read, rows, timeline
 
@@ -189,17 +190,32 @@ def edit(reg,action):
                 if not isinstance(value,str):
                     raise ValueError('Profil tidak lengkap.')
                 p[field]=value.strip()
+            if reg.get('lineup'):
+                lineup.set_slot(players,key,action.get('slot',p['slot']))
         elif op=='merge':
-            merge(players,frags,key,str(action.get('other','')))
+            other=str(action.get('other',''))
+            if reg.get('lineup') and not p['slot'] and players.get(other,{}).get('slot'):
+                key,other=other,key
+            keep=players[key].get('slot')
+            merge(players,frags,key,other)
+            if reg.get('lineup'):
+                players[key]['slot']=keep
+                if not keep:
+                    lineup.set_slot(players,key,None)
         elif op=='split':
             member=str(action.get('member',''))
-            if member not in p['members'] or member==key:
+            if member not in p['members'] or (member==p['members'][0] if reg.get('lineup') else member==key):
                 raise ValueError('Pilih potongan lain untuk dipisahkan.')
             p['members'].remove(member)
-            players[member]=single(member,frags[member])
+            if reg.get('lineup'):
+                players['u'+member]=dict(single(member,frags[member]),slot=None)
+            else:
+                players[member]=single(member,frags[member])
         else:
             raise ValueError('Tindakan tidak dikenal.')
     validate(reg['players'])
+    if reg.get('lineup'):
+        lineup.summarize(reg)
     reg['revision']=uuid.uuid4().hex
     return reg
 
@@ -213,22 +229,10 @@ def build(folder,job,output,progress):
         f['ocr']=numbers.get(k)
         f['photo']=k in vectors
     links=candidates(frags,ends,vectors,meta['fps'])
-    players={k:single(k,f) for k,f in frags.items()}
-    owners={k:k for k in frags}
-    for link in links:
-        if link['auto']:
-            a,b=owners[link['a']],owners[link['b']]
-            if a==b:
-                continue
-            hints={frags[k]['ocr'] for k in players[a]['members']+players[b]['members'] if frags[k]['ocr']}
-            if len(hints)>1:
-                link['auto']=False
-                continue
-            merge(players,frags,a,b)
-            for k in players[a]['members']:
-                owners[k]=a
-    return dict(revision=uuid.uuid4().hex,fps=meta['fps'],fragments=frags,players=players,
-                links=links,history=[],model='OSNet x0.25')
+    progress('Mencocokkan susunan pemain',98)
+    reg=dict(revision=uuid.uuid4().hex,fps=meta['fps'],fragments=frags,
+             links=links,history=[],model='OSNet x0.25')
+    return lineup.assign(reg,rows(fragments_path(folder)),ends)
 
 
 def publish(folder,output,reg):
@@ -237,7 +241,11 @@ def publish(folder,output,reg):
     original=meta['profiles']
     profiles={}
     owner={}
+    pending={}
     for key,p in reg['players'].items():
+        if reg.get('lineup') and not p['slot']:
+            pending.update({int(k):p['team'] for k in p['members']})
+            continue
         parts=[original[k] for k in p['members']]
         total=sum(item['frames'] for item in parts)
         quality=sum(item['quality']*item['frames'] for item in parts)/total
@@ -246,18 +254,32 @@ def publish(folder,output,reg):
         owner.update({int(n):int(key) for n in p['members']})
     meta.pop('frames')
     meta['summary']['players']=len(profiles)
+    if reg.get('lineup'):
+        meta['summary'].update(reg['stats'])
     meta.update(profiles=profiles,tracker='PitchTrack',revision=reg['revision'])
     path=output/'tracking.json'
     with path.with_suffix('.tmp').open('w',encoding='utf-8') as out:
         out.write(json.dumps(meta)[:-1]+',"frames":[\n')
         for row in rows(src):
+            assigned=[]
+            review=[]
             for obj in row['players']:
                 v5=obj['id']
+                if v5 in pending:
+                    obj.update(fragmentId=obj.pop('id'),team=pending[v5])
+                    review.append(obj)
+                    continue
                 key=owner[v5]
                 p=profiles[str(key)]
-                obj.update(id=key,fragmentId=v5,team=p['team'],number=p['number'])
+                obj.update(id=p.get('slot',key),personId=key,fragmentId=v5,team=p['team'],number=p['number'])
+                assigned.append(obj)
+            row['players']=assigned
+            if review:
+                row['unassigned']=review
             out.write((',\n' if row['frame'] else '')+json.dumps(row,separators=(',',':')))
         out.write('\n]}')
+    if reg.get('lineup'):
+        lineup.save(output,reg)
     path.with_suffix('.tmp').replace(path)
     pitch.write_json(output/'registry.json',reg)
 

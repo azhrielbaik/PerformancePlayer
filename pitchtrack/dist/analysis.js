@@ -84,7 +84,7 @@ const analysis = (() => {
       reader.terminate();
       worker=null;
       if(!data.tracks.length){
-        message('Tidak ada ID yang terdeteksi. Pilih video lain untuk melihat analisis.');
+        message(job.result?.review?'Belum ada ID yang cukup pasti. Buka Pemain dan tinjau potongan untuk memberi ID.':'Tidak ada ID yang terdeteksi. Pilih video lain untuk melihat analisis.');
         return;
       }
       meta=data.meta;
@@ -98,7 +98,7 @@ const analysis = (() => {
       for(const c of [layer,focus]){c.width=meta.width;c.height=meta.height}
       for(const id of ['startRange','endRange'])$(id).max=end;
       $('trackId').innerHTML=tracks.slice().sort((a,b)=>a.id-b.id)
-        .map(t=>'<option value="'+t.id+'">ID '+t.id+' · '+seconds(t.n)+' dalam video</option>').join('');
+        .map(t=>'<option value="'+t.id+'">'+refineUI.label(meta,t.id)+' · '+seconds(t.n)+' dalam video</option>').join('');
       $('filterId').value='';
       pageSize=10;
       $('analysisMessage').hidden=true;
@@ -191,19 +191,19 @@ const analysis = (() => {
   function drawList(){
     const filter=$('filterId').value.trim().replace(/^#/, '');
     const team=$('teamFilter').value;
-    const rows=summaries.filter(s=>s.count&&String(s.id).includes(filter)&&
+    const rows=summaries.filter(s=>s.count&&String(refineUI.slot(meta,s.id)).includes(filter)&&
       (!team||meta.profiles?.[s.id]?.team===team));
     $('idCount').textContent=rows.length+' ID';
     $('moreIds').hidden=rows.length<=pageSize;
     $('trackRows').innerHTML=rows.slice(0,pageSize).map(s=>
       '<tr data-track="'+s.id+'" class="'+(s.id===track.id?'picked':'')+'">'+
-      '<td><button class="plain" aria-pressed="'+(s.id===track.id)+'">'+refineUI.dot(meta,s.id)+'ID '+s.id+'</button></td>'+
+      '<td><button class="plain" aria-pressed="'+(s.id===track.id)+'">'+refineUI.dot(meta,s.id)+refineUI.label(meta,s.id)+'</button></td>'+
       '<td>'+seconds(s.count)+'</td><td><canvas width="800" height="12" aria-label="'+s.spans.length+' segmen"></canvas></td>'+
       '<td>'+percent(s.ratio)+'</td></tr>').join('')||
       '<tr><td colspan="4">Tidak ada ID yang cocok dalam rentang ini.</td></tr>';
     $('trackRows').querySelectorAll('canvas').forEach((canvas,i)=>{
       const c=canvas.getContext('2d'), scale=canvas.width/(end-start);
-      c.fillStyle=rows[i].id===track.id?'#245bf3':'#79a0fb';
+      c.fillStyle=rows[i].id===track.id?'#00875f':'#77cab1';
       for(const [first,after] of rows[i].spans)c.fillRect((first-start)*scale,0,Math.max(1,(after-first)*scale),canvas.height);
     });
   }
@@ -272,9 +272,9 @@ const analysis = (() => {
     marker.shadowColor='#001630aa';
     marker.shadowBlur=u*4;
     marker.strokeRect(x-w/2-u*2,y-h-u*2,w+u*4,h+u*4);
-    marker.font='bold '+18*u+'px Inter, sans-serif';
+    marker.font='bold '+18*u+'px "Plus Jakarta Sans", sans-serif';
     const identity=meta.profiles?.[track.id];
-    const text=identity?.number?identity.team+' #'+identity.number:'ID '+track.id, tw=marker.measureText(text).width+16*u;
+    const text=identity?.number?identity.team+' #'+identity.number:refineUI.label(meta,track.id), tw=marker.measureText(text).width+16*u;
     const left=Math.max(0,Math.min(focus.width-tw,x-tw/2)), top=Math.max(0,y-h-32*u);
     marker.fillStyle='#164ce9';
     marker.beginPath();marker.roundRect(left,top,tw,27*u,5*u);marker.fill();
@@ -313,14 +313,14 @@ const analysis = (() => {
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }
-  const fileBase=()=>selected().name.replace(/\.[^.]+$/,'')+'-ID'+track.id+'-'+start+'-'+(end-1);
+  const fileBase=()=>selected().name.replace(/\.[^.]+$/,'')+'-ID'+refineUI.slot(meta,track.id)+'-P'+track.id+'-'+start+'-'+(end-1);
   $('exportTrack').onclick=()=>{
-    const csv=['frame,time_s,track_id,foot_x_px,foot_y_px,confidence,segment\r\n'];
+    const csv=['frame,time_s,person_id,slot,foot_x_px,foot_y_px,confidence,segment\r\n'];
     const {from,to,data}=summary;
     let segment=0;
     for(let i=from;i<to;i+=stride){
       if(i===from||data[i]!==data[i-stride]+1)segment++;
-      csv.push([data[i],(data[i]/meta.fps).toFixed(5),track.id,data[i+1].toFixed(3),data[i+2].toFixed(3),data[i+5].toFixed(4),segment].join(',')+'\r\n');
+      csv.push([data[i],(data[i]/meta.fps).toFixed(5),track.id,refineUI.slot(meta,track.id),data[i+1].toFixed(3),data[i+2].toFixed(3),data[i+5].toFixed(4),segment].join(',')+'\r\n');
     }
     download(new Blob(csv,{type:'text/csv;charset=utf-8'}),fileBase()+'.csv');
   };
@@ -334,9 +334,9 @@ const analysis = (() => {
     c.drawImage(player,0,0,meta.width,meta.height);
     c.drawImage(layer,0,0);
     c.fillStyle='#101f39';c.fillRect(0,meta.height,image.width,margin);
-    c.font='600 '+margin*.39+'px Inter, sans-serif';c.fillStyle='white';c.textBaseline='middle';
+    c.font='600 '+margin*.39+'px "Plus Jakarta Sans", sans-serif';c.fillStyle='white';c.textBaseline='middle';
     const label=view==='heat'?'Heatmap · biru ke merah, jarang ke sering':'Lintasan · biru awal, oranye akhir';
-    c.fillText('ID '+track.id+'  ·  '+label+'  ·  '+timestamp(start)+' – '+timestamp(end),margin*.4,meta.height+margin/2,image.width-margin*.8);
+    c.fillText(refineUI.label(meta,track.id)+'  ·  '+label+'  ·  '+timestamp(start)+' – '+timestamp(end),margin*.4,meta.height+margin/2,image.width-margin*.8);
     const name=fileBase()+(view==='heat'?'-heatmap':'-lintasan')+'.png';
     image.toBlob(blob=>download(blob,name));
   };

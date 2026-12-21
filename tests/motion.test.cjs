@@ -14,6 +14,12 @@ function input(rows) {
 const stream = s=>new Blob([s]).stream();
 const detection=(x,confidence=.5)=>({id:3,bbox:[x-5,10,x+5,50],confidence});
 
+test('substitutions keep separate motion histories even in adjacent frames',async()=>{
+  const {tracks}=await M.read(stream(input([[{...detection(10),personId:3}],[{...detection(200),personId:23}]])));
+  assert.deepEqual(tracks.map(t=>[t.id,t.n]),[[3,1],[23,1]]);
+  assert.equal(M.locate(tracks[0],1),null);
+});
+
 test('reads the existing sample across chunk boundaries without changing track IDs',async()=>{
   const file=join(__dirname,'../pitchtrack/dist/sample/tracking.json');
   const data=await M.read(Readable.toWeb(createReadStream(file,{highWaterMark:713})));

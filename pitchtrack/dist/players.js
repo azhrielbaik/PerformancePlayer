@@ -1,11 +1,14 @@
 const registryUI=(()=>{
   let job,data,key,cache,request,pin,saving=false,comparisons=[];
+  let reviewRequested=false;
+  $('reviewLink').addEventListener('click',()=>{reviewRequested=true});
   const endpoint=id=>'/api/players/'+id;
   const team=t=>t==='?'?'Belum pasti':'Tim '+t;
   const stamp=n=>(n/data.fps).toLocaleString('id-ID',{maximumFractionDigits:2})+' dtk';
   const span=k=>{const f=data.fragments[k];return stamp(f.first)+' – '+stamp(f.last)};
-  const known=p=>!!(p.name||p.number||p.role!=='unknown');
-  const label=(id,p)=>[p.number?'#'+p.number:'',p.name||'ID '+id].filter(Boolean).join(' ');
+  const known=p=>!!(p.name||p.number);
+  const pending=p=>data.lineup&&!p.slot;
+  const label=(id,p)=>[pending(p)?'Potongan '+primary(p):refineUI.label({profiles:data.players},id),p.number?'#'+p.number:'',p.name].filter(Boolean).join(' · ');
   const photo=k=>data.fragments[k].photo?'<img alt="Potongan '+k+'" loading="lazy" src="'+endpoint(job.id)+'/photo/'+k+'?v='+job.result.revision+'">':'<i>'+icon('person')+'</i>';
   const entries=()=>Object.entries(data.players);
   const dot=p=>'<span class="teamDot '+(p.team==='A'?'a':p.team==='B'?'b':'unknown')+'"></span>';
@@ -41,7 +44,7 @@ const registryUI=(()=>{
     $('clip').value=choices.some(o=>o.id===j?.id)?j.id:'';
     $('clip').disabled=!choices.length;
     const v=j?.result;
-    if(!v?.available||!j.tracks){
+    if(!v?.available||(!j.tracks&&!v.review)){
       cache=null;request?.abort();data=null;
       if(v?.busy)return empty(v.step+' · '+j.progress+'%');
       if(v?.available)return empty('Belum ada lintasan pemain yang cukup panjang dalam video ini.','home');
@@ -58,7 +61,15 @@ const registryUI=(()=>{
       const result=await res.json();
       if(controller.signal.aborted)return;
       data=result;
-      if(!data.players[key])key=entries().find(([,p])=>p.members.length>1)?.[0]||entries()[0][0];
+      if(reviewRequested){
+        reviewRequested=false;
+        key=entries().find(([,p])=>pending(p))?.[0];
+        $('squad').value=key?'review':'';
+      }
+      if(!data.players[key]){
+        key=entries().find(([,p])=>!pending(p))?.[0]||entries()[0][0];
+        $('squad').value=pending(data.players[key])?'review':'';
+      }
       renderAll();
     }catch(e){if(!controller.signal.aborted){cache=null;empty('Registri tidak dapat dimuat. Periksa server lokal.','home')}}
   }
@@ -75,8 +86,14 @@ const registryUI=(()=>{
     $('rosterEmpty').hidden=true;$('rosterReady').hidden=false;
     const players=Object.values(data.players);
     const card=(title,num,desc)=>'<div class="panel"><span>'+title+'</span><strong>'+num+'</strong><small>'+desc+'</small></div>';
-    $('squadStats').innerHTML=card('ID sementara',players.length,'dari '+Object.keys(data.fragments).length+' potongan lintasan')+
-      card('Profil terisi',players.filter(known).length,'nama, nomor, atau status')+['A','B'].map(t=>{
+    const s=data.stats;
+    $('lineupNote').hidden=!s;
+    $('showReview').hidden=!s?.review;
+    $('squad').querySelector('[value="review"]').hidden=!s;
+    $('squadStats').innerHTML=(s?
+      card('ID lapangan',s.slots+' / 22',Math.round(100*s.assignedDetections/Math.max(1,s.totalDetections))+'% deteksi ber-ID')+
+      card('Perlu ditinjau',s.review,'kelompok di luar statistik'):
+      card('Identitas',players.length,'kelompok lintasan')+card('Profil terisi',players.filter(known).length,'nama atau nomor'))+['A','B'].map(t=>{
         const list=players.filter(p=>p.team===t);
         return card('Pemain awal · Tim '+t,list.filter(p=>p.role==='starter').length+' / 11',list.filter(p=>p.role==='sub').length+' pemain pengganti');
       }).join('');
@@ -84,21 +101,24 @@ const registryUI=(()=>{
   }
   function list(){
     const q=$('findPlayer').value.trim().toLowerCase(),filter=$('squad').value;
-    const shown=entries().filter(([id,p])=>(label(id,p)+' ID '+id).toLowerCase().includes(q)&&
-      (!filter||p.team===filter||filter==='open'&&!known(p)||filter==='joined'&&p.members.length>1||filter==='sub'&&p.role==='sub'));
+    const shown=entries().filter(([id,p])=>!!pending(p)===(filter==='review')&&label(id,p).toLowerCase().includes(q)&&
+      (!filter||filter==='review'||p.team===filter||filter==='open'&&!known(p)||filter==='joined'&&p.members.length>1||filter==='sub'&&p.role==='sub'));
+    if(shown.length&&!shown.some(([id])=>id===key)){key=shown[0][0];editor()}
     $('rosterRows').innerHTML=shown.map(([id,p])=>'<button type="button" data-player="'+id+'" aria-pressed="'+(id===key)+'">'+photo(primary(p))+
       '<span><b>'+escapeText(label(id,p))+'</b><small>'+dot(p)+team(p.team)+' · '+duration(p)+'</small></span>'+
-      (p.members.length>1?'<em>'+p.members.length+' ID</em>':'')+'</button>').join('')||'<p>Tidak ada ID yang cocok.</p>';
+      (p.members.length>1?'<em>'+p.members.length+' bagian</em>':'')+'</button>').join('')||'<p>Tidak ada ID yang cocok.</p>';
   }
   function editor(){
     const p=data.players[key],frags=data.fragments;
-    $('identityHeading').innerHTML=photo(primary(p))+'<div><h2>'+escapeText(label(key,p))+'</h2><p>'+team(p.team)+' · ID '+key+' · '+duration(p)+'</p></div><button class="plain" id="seePerformance">Lihat performa</button>';
+    $('identityHeading').innerHTML=photo(primary(p))+'<div><h2>'+escapeText(label(key,p))+'</h2><p>'+team(p.team)+' · '+duration(p)+(pending(p)?' · Di luar statistik':'')+'</p></div><button class="plain" id="seePerformance">Lihat performa</button>';
+    $('seePerformance').hidden=!!pending(p);
     $('seePerformance').onclick=()=>{pin=Number(key);location.hash='performa'};
     $('realName').value=p.name;$('shirtTeam').value=p.team;$('shirtNumber').value=p.number;$('squadRole').value=p.role;
     const suggestions=[...new Set(p.members.map(k=>frags[k].ocr).filter(Boolean))];
-    $('ocrHint').textContent=suggestions.length?'Saran nomor '+suggestions.join(' / ')+' · Periksa di video.':'Nomor belum terbaca konsisten.';
+    $('ocrHint').dataset.original=suggestions.length?'Saran nomor '+suggestions.join(' / ')+' · Periksa di video.':'Nomor belum terbaca konsisten.';
+    slotOptions();
     $('fragmentList').innerHTML='<h2>Lintasan asal</h2>'+p.members.map(k=>'<div class="fragment">'+photo(k)+'<span>Potongan '+k+'<small>'+span(k)+'</small></span><button class="plain" data-watch="'+k+'">Putar</button>'+
-      (k!==key?'<button class="plain" data-split="'+k+'">Pisahkan</button>':'')+'</div>').join('');
+      ((data.lineup?k!==p.members[0]:k!==key)?'<button class="plain" data-split="'+k+'">Pisahkan</button>':'')+'</div>').join('');
     comparisons=[];
     const owner={};
     for(const [id,other] of entries())for(const k of other.members)owner[k]=id;
@@ -129,7 +149,7 @@ const registryUI=(()=>{
     const item=k=>'<div>'+photo(k)+'<span>Potongan '+k+'<small>'+span(k)+'</small><button class="plain" data-watch="'+k+'">Putar</button></span></div>';
     $('matchPreview').innerHTML='<div class="matchPair">'+pair.map(item).join('')+'</div><p>'+
       (link?'Kemiripan visual '+Math.round(link.similarity*100)+'% · Jeda '+link.gap+' dtk'+(link.distance==null?'':' · Jarak '+link.distance+' m')+'. Skor ini hanya petunjuk.':'Tanpa saran otomatis. Periksa kedua cuplikan sebelum menggabungkan.')+
-      '</p><button id="mergeNow">Gabungkan ID '+id+' ke ID '+key+'</button>';
+      '</p><button id="mergeNow">Gabungkan kedua lintasan</button>';
     $('mergeNow').onclick=()=>change({op:'merge',other:id});
   }
   $('playerEditor').addEventListener('click',e=>{
@@ -175,17 +195,48 @@ const registryUI=(()=>{
       const next=await res.json();
       if(!res.ok)throw Error(next.detail||'Gagal menyimpan profil.');
       if(job?.id===id){
+        const first=data.players[key]?.members[0];
         data=next;cache=data.revision;
-        if(!data.players[key])key=entries()[0][0];
+        key=entries().find(([,p])=>p.members.includes(first))?.[0]||entries()[0][0];
+        $('findPlayer').value='';
+        $('squad').value=pending(data.players[key])?'review':'';
         renderAll();
         toast('Registri tersimpan di komputer ini.');
       }
       await refresh(true);
     }catch(e){toast(e.message)}finally{saving=false}
   }
+  function slotOptions(){
+    $('ocrHint').textContent=$('ocrHint').dataset.original;
+    const team=$('shirtTeam').value,role=$('squadRole').value,box=$('playerSlot');
+    const enabled=data.lineup&&role!=='unknown'&&team!=='?';
+    $('slotLabel').hidden=!enabled;
+    box.disabled=!enabled;
+    box.required=!!enabled;
+    if(!enabled)return;
+    const p=data.players[key];
+    const ids=Array.from({length:11},(_,i)=>i+(team==='A'?1:12));
+    const first=data.fragments[p.members[0]].first,last=data.fragments[p.members.at(-1)].last;
+    const available=ids.filter(n=>{
+      const group=entries().filter(([id,q])=>id!==key&&q.slot===n);
+      if(role==='starter')return !group.some(([,q])=>q.role==='starter');
+      return group.some(([,q])=>q.role==='starter'&&data.fragments[q.members.at(-1)].last<first)&&
+        group.every(([,q])=>data.fragments[q.members.at(-1)].last<first||data.fragments[q.members[0]].first>last);
+    });
+    box.replaceChildren(new Option(available.length?'Pilih ID':'Tidak ada ID yang cocok',''),
+      ...available.map(n=>new Option((role==='sub'?'Gantikan ID ':'ID ')+n,n)));
+    if(!available.length)$('ocrHint').textContent=role==='starter'?'Semua ID tim terisi. Gabungkan dengan pemain yang sesuai atau kosongkan ID melalui status Perlu ditinjau.':'Tidak ada pemain awal yang lintasannya selesai sebelum potongan ini.';
+    if(available.includes(p.slot))box.value=p.slot;
+    else if(available.length===1)box.value=available[0];
+  }
+  $('shirtTeam').onchange=$('squadRole').onchange=slotOptions;
+  $('showReview').onclick=()=>{
+    $('findPlayer').value='';$('squad').value='review';list();
+    $('rosterList').scrollIntoView({block:'start'});
+  };
   $('identityForm').onsubmit=e=>{
     e.preventDefault();
-    change({op:'profile',name:$('realName').value,number:$('shirtNumber').value,team:$('shirtTeam').value,role:$('squadRole').value});
+    change({op:'profile',slot:$('playerSlot').disabled?null:Number($('playerSlot').value),name:$('realName').value,number:$('shirtNumber').value,team:$('shirtTeam').value,role:$('squadRole').value});
   };
   $('undoRoster').onclick=()=>change({op:'undo'});
   $('rosterRows').onclick=e=>{

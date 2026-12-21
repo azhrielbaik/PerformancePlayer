@@ -80,7 +80,7 @@ const perfUI=(()=>{
       state=next;
       $('perfSummary').hidden=false;
       $('perfId').replaceChildren(...state.tracks.slice().sort((a,b)=>a.id-b.id)
-        .map(t=>new Option('ID '+t.id,String(t.id))));
+        .map(t=>new Option(refineUI.label(state.meta,t.id),String(t.id))));
       $('perfId').value=state.summary.id;
       unavailable('Memuat kalibrasi lokal…');
       load();
@@ -183,7 +183,7 @@ const perfUI=(()=>{
       c.strokeStyle=color;c.lineWidth=width;
       c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
     };
-    c.font='12px Inter, sans-serif';c.fillStyle='#647087';c.textBaseline='middle';
+    c.font='12px "Plus Jakarta Sans", sans-serif';c.fillStyle='#647087';c.textBaseline='middle';
     c.textAlign='right';
     for(let i=0;i<=5;i++){
       const v=i*max/5;
@@ -201,7 +201,7 @@ const perfUI=(()=>{
       c.fillRect(x(run.start),t,x(run.end)-x(run.start),b-t);
     }
     const fill=c.createLinearGradient(0,t,0,b);
-    fill.addColorStop(0,'#3768ff4d');fill.addColorStop(1,'#3768ff08');
+    fill.addColorStop(0,'#00ad794d');fill.addColorStop(1,'#00ad7908');
     c.lineJoin='round';
     const rows=stats.intervals;
     for(let i=0;i<rows.length;){
@@ -213,14 +213,14 @@ const perfUI=(()=>{
         path.lineTo(x(last.frame+.5),y(last.speed));
       }
       path.lineTo(x(last.frame+1),y(last.speed));
-      c.lineWidth=2.4;c.strokeStyle='#285bf3';c.stroke(path);
+      c.lineWidth=2.4;c.strokeStyle='#00875f';c.stroke(path);
       path.lineTo(x(last.frame+1),b);path.lineTo(x(first.frame),b);
       path.closePath();c.fillStyle=fill;c.fill(path);
     }
     c.setLineDash([6,5]);line(l,y(settings.threshold),r,y(settings.threshold),'#d97712',1.6);c.setLineDash([]);
     const peak=stats.peak;
     c.beginPath();c.arc(x(peak.frame+.5),y(peak.speed),4.5,0,Math.PI*2);
-    c.fillStyle='#285bf3';c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();
+    c.fillStyle='#00875f';c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();
     frame(state.frameNow());
   }
   function frame(n){
@@ -236,8 +236,8 @@ const perfUI=(()=>{
 
   function exportCSV(sprintsOnly){
     const {fileBase,download,summary,meta}=state;
-    const tags=[summary.id,settings.threshold,settings.minDuration];
-    const head='track_id,threshold_kmh,min_duration_s,';
+    const tags=[summary.id,refineUI.slot(meta,summary.id),settings.threshold,settings.minDuration];
+    const head='person_id,slot,threshold_kmh,min_duration_s,';
     const rows=[];
     if(sprintsOnly){
       rows.push(head+'sprint,start_s,end_s,duration_s,distance_m,peak_kmh,peak_s');

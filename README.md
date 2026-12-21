@@ -17,14 +17,17 @@ Server hanya mendengarkan di 127.0.0.1. Gunakan video dari sumber tepercaya. Ser
 Setiap unggahan memiliki satu hasil aktif. Dashboard, registri, heatmap, performa dan unduhan memakai identitas yang sama. Pada komputer baru, `Mulai.bat` juga mengambil [bobot OSNet x0.25 dalam format ONNX](https://huggingface.co/anriha/osnet_x0_25_msmt17/blob/main/osnet_x0_25_msmt17.onnx) sekali dan memeriksa SHA-256 berkas sebelum model digunakan. Untuk pemasangan offline, salin bobot itu ke `models/osnet.onnx`. Model diperlukan untuk pencocokan visual pada video baru. Seluruh perbandingan gambar dan pembacaan nomor berlangsung di komputer ini.
 
 1. Buka [Pemain](http://127.0.0.1:8765/#players) dan pilih video. Jika pekerjaan lama belum memiliki registri, pilih **Lanjutkan proses** di Dashboard. Klip contoh bawaan tidak memiliki registri pemain.
-2. **ID sementara** menghitung kelompok lintasan sepanjang klip. Jumlahnya bisa melebihi 22. Gunakan filter **Gabungan** untuk memeriksa sambungan otomatis. Pilih **Putar** untuk melihat potongan video sumber dengan kotak biru pada pemain. **Pisahkan** mengembalikan potongan ke ID tersendiri. Bagian utama tetap menyimpan profil.
-3. Isi nama, tim, nomor 0–99 dan peran. Simpan profil pemain awal atau pengganti hanya jika sudah teridentifikasi. Setiap tim memiliki maksimal 11 pemain awal. Nomor yang sama boleh dipakai oleh tim berbeda. Kolom kosong tetap sah. Tim A/B dan ID hanya berlaku di satu video.
-4. **Gabungkan ID** memindahkan semua potongan pasangan ke ID yang sedang dibuka. Profil yang bertentangan atau waktu yang bertumpuk ditolak. Bandingkan dua cuplikan sebelum menggabungkan. **Urungkan** membatalkan satu dari 15 perubahan terakhir, termasuk setelah halaman dimuat ulang.
-5. JSON, heatmap, lintasan dan performa diperbarui saat perubahan disimpan. Pilih **Render ulang video** untuk memperbarui MP4. Kotak menampilkan tim dan nomor yang disimpan, atau ID jika nomor masih kosong. Video sebelumnya tidak dapat diunduh selama labelnya sudah kedaluwarsa.
+2. **ID lapangan** memakai 1–11 untuk Tim A dan 12–22 untuk Tim B, termasuk kiper. Angka ini menunjukkan jumlah ID yang terisi dalam video. Jumlah pemain yang terlihat di setiap frame dapat lebih kecil. Persentase deteksi ber-ID dihitung dari pengamatan yang lolos penyaringan awal. Ini bukan ukuran akurasi.
+3. Pilih **Tinjau potongan** lalu **Putar**. Jika pemain sudah punya ID, bandingkan cuplikan lalu pilih **Gabungkan kedua lintasan**. ID yang sudah terisi tetap dipakai saat digabung dengan potongan tinjauan. Waktu bertumpuk atau profil yang bertentangan akan ditolak. Untuk pemain baru, pilih tim, **Pemain awal** dan ID kosong. Nama dan nomor punggung bersifat opsional.
+4. Untuk mengeluarkan lintasan dari statistik, ubah susunan pemain menjadi **Perlu ditinjau**. Gunakan **Pisahkan** untuk mengembalikan bagian sambungan ke daftar tinjauan. **Urungkan** membatalkan satu dari 15 perubahan terakhir, termasuk setelah halaman dimuat ulang.
+5. Jika terjadi pergantian, pilih **Pengganti** dan ID pemain yang keluar. Lintasan keduanya harus terpisah waktunya. Setiap pengganti memiliki riwayat gerak, heatmap dan statistik sendiri. Pergantian memerlukan konfirmasi manual. Status pemain awal otomatis adalah perkiraan untuk klip, bukan bukti susunan saat pertandingan dimulai.
+6. Simpan profil untuk memperbarui JSON dan analisis, lalu pilih **Render ulang video**. Selama label MP4 belum sesuai, unduhan video akan dinonaktifkan. ID berlaku per video.
 
 ### Cara membaca saran
 
-- OSNet membandingkan ciri visual tubuh dari maksimal sepuluh cuplikan per lintasan. Prediksi posisi memakai arah gerak di kedua ujung lintasan pada lapangan terkalibrasi. Pencocokan memeriksa tim, segmen kamera, jarak dan waktu. Kandidat dicari hingga jeda lima detik. Hanya pasangan yang cukup kuat dan tidak ambigu dengan jeda hingga tiga detik serta posisi terukur yang bisa digabung otomatis. Posisi prediksi tidak dimasukkan ke statistik jarak dan kecepatan.
+- OSNet membandingkan hingga sepuluh cuplikan per lintasan. Posisi dan arah gerak pada lapangan terkalibrasi membantu menilai pasangan dengan jeda hingga lima detik dalam adegan yang sama. Algoritme Jonker–Volgenant memilih sambungan satu-ke-satu. Pencocokan ambigu dapat ditolak. Prediksi posisi tidak ikut dalam statistik.
+- Sistem memilih kelompok awal dari pemain satu tim yang terlihat bersamaan, dengan mempertimbangkan durasi dan kualitas lintasan. ID tambahan memerlukan bukti bahwa lintasan berasal dari orang berbeda, seperti kemunculan bersamaan atau posisi yang terlalu jauh untuk dicapai selama jeda singkat. ID kosong tidak dipaksakan. Kiper dengan warna berbeda, kamera yang berpindah dan pemain yang saling menutupi masih perlu diperiksa.
+- JSON menyimpan ID lapangan dalam `frames[].players[].id`. Kelompokkan statistik per `personId`, yang mengacu ke `profiles` dan dapat melebihi 22 jika ada pengganti. CSV memisahkan `person_id` dan `slot`. Potongan `unassigned` tidak masuk statistik dan tidak diberi kotak di MP4. `fragmentId` dan `sourceId` hanya melacak asal deteksi. `players.sqlite3` memuat salinan lokal registri dan tabel pemain serta potongan per revisi aktif.
 - Angka kemiripan visual dan skor pasangan adalah petunjuk untuk pemeriksaan manual. Jersey yang serupa bisa menghasilkan skor tinggi meski pemain berbeda. Nomor punggung disarankan melalui pencocokan bentuk digit kontras pada kotak minimal 96 piksel tinggi dan 32 piksel lebar. Diperlukan minimal tiga pembacaan yang sama dan persetujuan 75% dari pembacaan yang menghasilkan angka. Konfirmasi sendiri melalui video sebelum menyimpan.
 - Untuk pekerjaan baru, `data/<id>/hasil/<revisi>/` menyimpan satu pasangan `tracking.mp4` dan `tracking.json`, foto cuplikan, registri dan riwayat koreksi. Data perantara disimpan sebagai cache lokal agar koreksi tidak perlu menjalankan ulang YOLO. Berkas pekerjaan lama tetap berada di lokasi semula. **Perbarui analisis** setelah perubahan kalibrasi membuat registri baru karena nomor ID bisa berubah. Registri sebelumnya tetap tersimpan dalam arsip lokal.
 
@@ -37,7 +40,7 @@ Setiap unggahan memiliki satu hasil aktif. Dashboard, registri, heatmap, perform
 
 Aplikasi menyaring lintasan yang kurang dari 55% posisi terpetakannya berada di dalam lapangan, serta lintasan yang lebih pendek dari sekitar 0,24 detik. Dua kelompok warna jersey dominan diperkirakan dari bagian atas badan. Kandidat wasit ditandai dari warna yang jauh dari kedua kelompok dan posisi yang jauh dari gawang. Bayangan, kiper, seragam serupa, serta ID yang tertukar bisa menyebabkan kesalahan. Periksa rekaman sumber jika pemain yang dicari tidak terlihat.
 
-Penyaringan awal mempertimbangkan tim, warna, jarak dan jeda hingga 1,8 detik. Pencocokan visual kemudian menghubungkan potongan yang memenuhi syarat. Total lintasan sepanjang video bisa melebihi 22. JSON hasil mencatat `profiles` berisi ID asal, tim, skor dan jumlah frame, `excluded` untuk alasan penyaringan, serta `sourceId` pada setiap deteksi.
+Penyaringan awal mempertimbangkan tim, warna, jarak dan jeda hingga 1,8 detik. Pencocokan visual kemudian menghubungkan potongan yang memenuhi syarat. Satu pemain dapat memiliki beberapa potongan lintasan. JSON hasil mencatat `profiles` berisi ID asal, tim, skor dan jumlah frame, `excluded` untuk alasan penyaringan, serta `sourceId` pada setiap deteksi.
 
 ## Performa pemain
 
@@ -91,7 +94,8 @@ Analisis berjalan di browser lokal menggunakan JSON yang sudah tersedia. Web Wor
 - [YOLO11n ONNX](https://huggingface.co/mobilint/YOLO11n/blob/main/yolo11n.onnx) dijalankan di CPU dengan ONNX Runtime. Model COCO kelas person juga dapat mendeteksi wasit dan penonton. Pemain yang kecil atau tertutup bisa terlewat.
 - `bytetrack.py` mengimplementasikan [ByteTrack](https://arxiv.org/abs/2110.06864) dengan filter Kalman, pencocokan IoU dan dua tahap asosiasi deteksi. ID hanya berlaku dalam klip, bisa berganti saat oklusi atau pergantian kamera, dan tidak mewakili nomor punggung. Warna kotak mengikuti perkiraan tim.
 - FFmpeg membaca video pada FPS rata-rata dan mengodekan MP4 H.264 beserta audio AAC bila tersedia. Jejak menunjukkan posisi kaki pada gambar selama sekitar 1,25 detik, termasuk pergeseran kamera. Persentase keseluruhan memakai bobot tahap dan jumlah frame, bukan estimasi waktu tersisa.
-- Klip contoh merupakan potongan delapan detik yang dipangkas dari [08fd33_4.mp4](https://github.com/Am-bot-coder/football-analysis-yolo/blob/main/input_videos/08fd33_4.mp4) untuk pengujian lokal. Aset contoh terpisah dari riwayat pengguna. Font Inter disertai lisensi OFL di `pitchtrack/dist/OFL.txt`.
+- Klip contoh merupakan potongan delapan detik yang dipangkas dari [08fd33_4.mp4](https://github.com/Am-bot-coder/football-analysis-yolo/blob/main/input_videos/08fd33_4.mp4) untuk pengujian lokal. Aset contoh terpisah dari riwayat pengguna.
+- Antarmuka dan grafik memuat Plus Jakarta Sans langsung dari `pitchtrack/dist/plus-jakarta-sans.ttf`. Label video hasil render memakai Inter. Lisensi kedua font tersedia di `pitchtrack/dist/OFL-PlusJakartaSans.txt` dan `pitchtrack/dist/OFL.txt`.
 
 ## Integrasi React
 
@@ -102,10 +106,10 @@ Dashboard saat ini berupa HTML, CSS, dan JavaScript tanpa build di `pitchtrack/d
 | GET /api/jobs | Riwayat terbaru dahulu. Poll setiap 1–2 detik untuk status, progress, stage, current, frames dan times. |
 | POST /api/jobs?name=nama.mp4 | Body biner mentah dari File. Mengembalikan pekerjaan baru dan HTTP 202. |
 | GET /api/jobs/{id}/{asset} | original, poster, preview bila tersedia, cover, video atau json. Semua klien memakai hasil terkini. Tambahkan ?download=true untuk unduhan. |
-| GET /api/players/{id} | Registri, revision, potongan lintasan, saran pencocokan dan status canUndo. |
+| GET /api/players/{id} | Registri, revision, stats, potongan lintasan, saran dan status canUndo. Entri dengan slot kosong menunggu tinjauan. |
 | GET /api/players/{id}/photo/{member} | Foto lokal untuk satu potongan lintasan. |
 | GET /api/players/{id}/fragment/{member}?rev={revision} | Kotak pemain per frame untuk memutar cuplikan lokal. |
-| POST /api/players/{id} | Kirim revision, id, dan op berupa profile (name, number, team, role), merge (other), split (member), atau undo. Perubahan dengan revision lama ditolak. |
+| POST /api/players/{id} | Kirim revision, id, dan op berupa profile (name, number, team, role, slot), merge (other), split (member), atau undo. Perubahan dengan revision lama ditolak. |
 | POST /api/players/{id}/run | Buat registri atau render hasil setelah perubahan. Pantau result.busy, progress dan result.rendered di GET /api/jobs. |
 | POST /api/jobs/{id}/refine | Perbarui pemetaan dan registri dari cache pengamatan lokal. |
 | POST /api/jobs/{id}/retry | Memproses kembali pekerjaan gagal. |

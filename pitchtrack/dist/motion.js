@@ -22,7 +22,7 @@ const Motion = (() => {
       if (line === ']}') { closed = true; return; }
       const row = JSON.parse(line.replace(/,$/, ''));
       if (closed || row.frame !== frame || !Array.isArray(row.players)) throw Error('Frame');
-      for (const {id, bbox, confidence} of row.players) {
+      for (const {id:slot, personId:id=slot, bbox, confidence} of row.players) {
         if (!Number.isSafeInteger(id) || bbox?.length !== 4 || !bbox.every(Number.isFinite) ||
             !Number.isFinite(confidence)) throw Error('Detection');
         const [l, t, r, b] = bbox;

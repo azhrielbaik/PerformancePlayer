@@ -113,7 +113,7 @@ def render(folder, path, rate, count, width, height, progress):
                 row = json.loads(next(tracks))
                 draw = ImageDraw.Draw(img,"RGBA")
                 for obj in row["players"]:
-                    key = obj["id"]
+                    key = obj.get("personId",obj["id"])
                     x,y,r,b = [round(v) for v in obj["bbox"]]
                     if r<=x or b<=y:
                         continue
@@ -133,9 +133,9 @@ def render(folder, path, rate, count, width, height, progress):
                     for j in range(1,len(points)):
                         draw.line((points[j-1],points[j]),fill=(*color,round(230*j/len(points))),width=stroke+1)
                     draw.rectangle((x,y,r,b),outline=color,width=stroke)
-                    label = str(key)
+                    label = str(obj["id"])
                     if obj.get('number'):
-                        label = f"{obj['team']} #{obj['number']}"
+                        label += f" · {obj['team']} #{obj['number']}"
                     tw = max(round(font.size*1.5),round(font.getlength(label)+stroke*4))
                     th = int(font.size*1.32)
                     tx,ty = max(0,min(width-tw,(x+r-tw)//2)),max(0,y-th)

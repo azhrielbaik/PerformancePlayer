@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 98" fill="none">
+<defs>
+<linearGradient id="field" x2="1" y2=".75"><stop stop-color="#a6d4ff"/><stop offset="1" stop-color="#5c99ed"/></linearGradient>
+<linearGradient id="edge"><stop stop-color="#6aa1ea"/><stop offset="1" stop-color="#4372d9"/></linearGradient>
+<filter id="s" x="-25%" y="-25%" width="160%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#356bcb" flood-opacity=".2"/></filter>
+</defs>
+<g filter="url(#s)">
+<path d="M5 54v6q0 3 4 5l38 21q4 2 8 0l57-32q3-2 3-5v-6L50 75z" fill="url(#edge)"/>
+<g transform="matrix(.77 -.435 .77 .435 2.5 54)">
+<rect width="87" height="62" rx="6" fill="url(#field)"/>
+<path d="M13 0v62M33 0v62M53 0v62M73 0v62" stroke="white" stroke-opacity=".11" stroke-width="10"/>
+<g stroke="white" stroke-width="1.8" opacity=".95">
+<path d="M5 5h77v52H5zM44 5v52M5 17h13v28H5m77-28H69v28h13M5 25h5v12H5m77-12h-5v12h5"/>
+<circle cx="44" cy="31" r="9"/>
+</g>
+<circle cx="44" cy="31" r="2" fill="white"/>
+</g></g>
+</svg>

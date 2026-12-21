@@ -38,7 +38,7 @@ const pitchUI=(()=>{
     }
     $('calPanel').hidden=false;
     $('fieldId').innerHTML=state.tracks.slice().sort((a,b)=>a.id-b.id)
-      .map(t=>'<option value="'+t.id+'">ID '+t.id+'</option>').join('');
+      .map(t=>'<option value="'+t.id+'">'+refineUI.label(state.meta,t.id)+'</option>').join('');
     $('fieldId').value=state.summary.id;
     $('editAnchor').disabled=$('fieldCSV').disabled=$('fieldPNG').disabled=$('cameraButton').disabled=true;
     for(const id of ['position','pitchFrame','mappedCount','fieldSize','calHint','anchorList','cameraInfo','fieldInfo','camMode'])$(id).textContent='';
@@ -150,8 +150,8 @@ const pitchUI=(()=>{
       const tint={A:'#65e4fd',B:'#ffdf60','?':'#dfd3ff'}[meta.profiles?.[id]?.team];
       Field.dot(ctx,pos,radius,chosen?'#235bff':tint||'#f9fffe',chosen?'white':'#10594e');
       ctx.shadowBlur=0;
-      ctx.font='bold '+Math.round(radius*1.1)+'px Inter, sans-serif';
-      ctx.fillStyle=chosen?'white':'#10594e';ctx.fillText(id,pos[0],pos[1]+1);
+      ctx.font='bold '+Math.round(radius*1.1)+'px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle=chosen?'white':'#10594e';ctx.fillText(refineUI.slot(state.meta,id),pos[0],pos[1]+1);
     }
     ctx.restore();
   }
@@ -182,10 +182,10 @@ const pitchUI=(()=>{
     if(ready())update();
   };
   $('fieldCSV').onclick=()=>{
-    const rows=['frame,time_s,track_id,x_m,y_m,confidence,segment,length_m,width_m\r\n'];
+    const rows=['frame,time_s,person_id,slot,x_m,y_m,confidence,segment,length_m,width_m\r\n'];
     const {length,width}=config;
     for(const p of mapped.points){
-      rows.push([p.frame,(p.frame/state.meta.fps).toFixed(5),state.summary.id,(p.x*length).toFixed(3),
+      rows.push([p.frame,(p.frame/state.meta.fps).toFixed(5),state.summary.id,refineUI.slot(state.meta,state.summary.id),(p.x*length).toFixed(3),
         (p.y*width).toFixed(3),p.score.toFixed(4),p.segment,length,width].join(',')+'\r\n');
     }
     state.download(new Blob(rows,{type:'text/csv;charset=utf-8'}),state.fileBase()+'-lapangan.csv');
@@ -196,8 +196,8 @@ const pitchUI=(()=>{
     const c=output.getContext('2d');
     c.drawImage(base,0,0);
     c.fillStyle='#14223a';c.fillRect(0,base.height,output.width,72);
-    c.fillStyle='white';c.font='600 26px Inter, sans-serif';
-    c.fillText('ID '+state.summary.id+'   ·   '+(heat?'Heatmap':'Lintasan')+'   ·   '+$('fieldSize').textContent+
+    c.fillStyle='white';c.font='600 26px "Plus Jakarta Sans", sans-serif';
+    c.fillText(refineUI.label(state.meta,state.summary.id)+'   ·   '+(heat?'Heatmap':'Lintasan')+'   ·   '+$('fieldSize').textContent+
       '   ·   '+state.timestamp(state.start)+' – '+state.timestamp(state.end)+'   ·   Estimasi',32,base.height+46,1250);
     const {download,fileBase}=state,name=fileBase()+(heat?'-heatmap':'-lintasan')+'-lapangan.png';
     output.toBlob(blob=>download(blob,name));
@@ -266,7 +266,7 @@ const pitchUI=(()=>{
     function number(canvas,pos,index){
       const c=canvas.getContext('2d'),unit=canvas.width/640;
       Field.dot(c,pos,11*unit,markerColors[index%markerColors.length]);
-      c.font='bold '+13*unit+'px Inter, sans-serif';
+      c.font='bold '+13*unit+'px "Plus Jakarta Sans", sans-serif';
       c.fillStyle='white';c.textAlign='center';c.textBaseline='middle';c.fillText(index+1,pos[0],pos[1]);
     }
     const {pairs,pending}=editor;

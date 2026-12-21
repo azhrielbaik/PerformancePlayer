@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PitchTrack · Dashboard tracking pemain</title>
+<link rel="preload" href="plus-jakarta-sans.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css"><link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="analysis.css">
 <link rel="stylesheet" href="pitch.css">
 <link rel="stylesheet" href="performance.css">
 <link rel="stylesheet" href="refine.css">
 <link rel="stylesheet" href="players.css">
+<link rel="stylesheet" href="layout.css">
 <script src="motion.js" defer></script>
 <script src="app.js" defer></script>
 <script src="analysis.js" defer></script>
@@ -21,23 +23,41 @@
 <script src="players.js" defer></script>
 </head>
 <body>
-<header><div class="wrap top">
-<a class="brand" href="#dashboard"><img src="logo.svg" alt="" width="37" height="37">PitchTrack</a>
-<nav><a href="#dashboard" id="homeTab"><i data-icon="grid"></i>Dashboard</a><a href="#players" id="playersTab"><i data-icon="person"></i>Pemain</a><a href="#analisis" id="analysisTab"><i data-icon="chart"></i>Analisis</a><a href="#lapangan" id="pitchTab"><i data-icon="pitch"></i>Lapangan</a><a href="#performa" id="perfTab"><i data-icon="activity"></i>Performa</a><a href="#riwayat" id="historyTab"><i data-icon="history"></i>Riwayat</a></nav>
-<div class="tools"><span id="connection" class="pill"><span class="dot"></span><span id="connectionText">Python lokal</span></span><button class="plain" id="help" aria-label="Panduan"><i data-icon="help"></i><span>Panduan</span></button></div>
-</div></header>
+<header class="sidebar">
+<a class="brand" href="#dashboard"><img src="logo.svg" alt="" width="36" height="36">PitchTrack</a>
+<button class="plain" id="menuToggle" aria-expanded="false" aria-controls="navigation" aria-label="Buka navigasi" data-icon="menu"></button>
+<nav id="navigation" aria-label="Navigasi utama">
+<div class="navGroup">
+<span>Menu utama</span>
+<a href="#dashboard" id="homeTab"><i data-icon="grid"></i>Dashboard</a>
+<a href="#riwayat" id="historyTab"><i data-icon="history"></i>Riwayat</a>
+</div>
+<div class="navGroup">
+<span>Analisis</span>
+<a href="#players" id="playersTab"><i data-icon="users"></i>Pemain</a>
+<a href="#analisis" id="analysisTab"><i data-icon="motion"></i>Analisis gerak</a>
+<a href="#lapangan" id="pitchTab"><i data-icon="pitch"></i>Lapangan 2D</a>
+<a href="#performa" id="perfTab"><i data-icon="activity"></i>Performa</a>
+</div>
+</nav>
+<div class="tools">
+<button class="plain" id="help" aria-label="Panduan"><i data-icon="help"></i><span>Panduan</span></button>
+<div id="connection" role="status"><i data-icon="cpu"></i><div><strong>Python lokal</strong><span><span class="dot"></span><span id="connectionText">Menghubungkan</span></span></div></div>
+</div>
+</header>
 <main class="wrap">
-<div class="heading"><div><h1 id="title">Tracking pemain</h1><p id="subtitle">Deteksi dan lacak pergerakan pemain dari video pertandingan.</p></div>
+<div class="heading"><div><h1 id="title">Dashboard</h1><p id="subtitle">Pantau proses tracking dan hasil analisis pertandingan.</p></div>
 <button class="primary" id="upload"><i data-icon="upload"></i>Unggah video</button>
 <label class="selector" id="clipSelect" hidden><i data-icon="film"></i><select id="clip" aria-label="Video untuk dianalisis"></select><i data-icon="chevron"></i></label></div>
 <section id="roster" hidden>
 <div class="panel" id="rosterEmpty" role="status" hidden></div>
 <div id="rosterReady" hidden>
 <div id="squadStats"></div>
+<p id="lineupNote" hidden>Hanya lintasan dengan ID yang masuk ke video dan statistik. ID masih berupa perkiraan. <button id="showReview" class="plain">Tinjau potongan</button></p>
 <div class="rosterGrid">
 <section class="panel" id="rosterList">
 <div class="between"><h2><i data-icon="person"></i>Daftar ID</h2><button class="plain" id="undoRoster">Urungkan</button></div>
-<div class="rosterFilters"><input type="search" id="findPlayer" aria-label="Cari nama, nomor atau ID" placeholder="Cari nama, nomor, ID…"><select id="squad" aria-label="Filter daftar pemain"><option value="">Semua</option><option value="A">Tim A</option><option value="B">Tim B</option><option value="joined">Gabungan</option><option value="open">Belum diisi</option><option value="sub">Pengganti</option></select></div>
+<div class="rosterFilters"><input type="search" id="findPlayer" aria-label="Cari nama, nomor atau ID" placeholder="Cari nama, nomor, ID…"><select id="squad" aria-label="Filter daftar pemain"><option value="">Pemain</option><option value="review">Perlu ditinjau</option><option value="A">Tim A</option><option value="B">Tim B</option><option value="joined">Gabungan</option><option value="open">Belum diisi</option><option value="sub">Pengganti</option></select></div>
 <div id="rosterRows"></div>
 </section>
 <section class="panel" id="playerEditor">
@@ -46,11 +66,12 @@
 <label>Nama pemain<input id="realName" maxlength="48" placeholder="Belum diisi"></label>
 <label>Nomor punggung<input id="shirtNumber" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="0–99"></label>
 <label>Tim<select id="shirtTeam"><option value="A">Tim A</option><option value="B">Tim B</option><option value="?">Belum pasti</option></select></label>
-<label>Susunan pemain<select id="squadRole"><option value="unknown">Belum ditentukan</option><option value="starter">Pemain awal</option><option value="sub">Pengganti</option></select></label>
+<label>Susunan pemain<select id="squadRole"><option value="unknown">Perlu ditinjau</option><option value="starter">Pemain awal</option><option value="sub">Pengganti</option></select></label>
+<label id="slotLabel" hidden>ID lapangan<select id="playerSlot"></select></label>
 <div class="formActions"><span id="ocrHint"></span><button class="primary" id="savePlayer">Simpan profil</button></div>
 </form>
 <div id="fragmentList"></div>
-<div class="joinArea"><h2><i data-icon="motion"></i>Gabungkan ID</h2>
+<div class="joinArea"><h2><i data-icon="motion"></i>Gabungkan lintasan</h2>
 <p>Pilih lintasan dari pemain yang sama. ID dengan waktu bertumpuk atau tim berbeda tidak dapat digabung.</p>
 <select id="joinTarget" aria-label="ID yang akan digabung"></select>
 <div id="matchPreview"></div></div>
@@ -87,6 +108,7 @@
 <canvas id="mapLayer" hidden aria-hidden="true"></canvas>
 <canvas id="focusLayer" hidden aria-label="Posisi pemain dalam video"></canvas>
 <div id="unavailable" hidden>Pratinjau belum tersedia.</div>
+<button id="centerPlay" aria-label="Putar pratinjau" data-icon="play" hidden></button>
 <div class="controls">
 <input type="range" id="seek" aria-label="Posisi video" value="0" max="1000">
 <div class="playbar">
@@ -178,10 +200,24 @@
 <div class="tablewrap"><table><thead><tr><th>ID tracking</th><th>Waktu terlihat</th><th>Deteksi dalam rentang analisis</th><th>Cakupan</th></tr></thead><tbody id="trackRows"></tbody></table></div>
 <button class="plain" id="moreIds">Tampilkan lainnya</button>
 </section>
+<section id="overview" aria-label="Ringkasan tracking" hidden>
+<a href="#players" class="panel overviewItem">
+<div><span>ID pemain</span><strong id="overviewPlayers"></strong><small>Registri pemain</small></div>
+<img src="jersey.svg" alt="">
+</a>
+<a href="#players" id="reviewLink" class="panel overviewItem">
+<div><span>Perlu ditinjau</span><strong id="overviewReview"></strong><small>Kelompok lintasan</small></div>
+<img src="review.svg" alt="">
+</a>
+<a href="#lapangan" class="panel overviewItem">
+<div><span>Acuan lapangan</span><strong id="overviewAnchors"></strong><small id="overviewCalibration"></small></div>
+<img src="pitch-art.svg" alt="">
+</a>
+</section>
 <section class="panel history" id="history">
-<div class="between"><h2><i data-icon="history"></i><span id="historyTitle">Riwayat terbaru</span></h2>
+<div class="between"><h2><span id="historyTitle">Riwayat terbaru</span></h2>
 <a href="#riwayat" id="seeAll">Lihat semua</a><input type="search" placeholder="Cari video…" aria-label="Cari video" id="search" hidden></div>
-<div class="tablewrap"><table><thead><tr><th>Video</th><th>Durasi</th><th>Waktu proses</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Video</th><th>Durasi</th><th>Waktu unggah</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 <footer><i data-icon="shield"></i>Video dan hasil pemrosesan tersimpan di komputer ini.</footer>
 </main>

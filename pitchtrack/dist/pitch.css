@@ -1,10 +1,8 @@
-.mapNote a{font-weight:650;color:var(--blue)}
-.top{gap:clamp(22px,4vw,64px)}
-nav{gap:clamp(16px,2vw,30px)}
+.mapNote a{font-weight:650;color:var(--accent)}
 .workspace.fieldMode{grid-template-columns:repeat(2,minmax(0,1fr))}
 .check,.frameStepper,.fieldActions,.cameraRow,.dimRow,#anchorList,#pairTools>div{display:flex;align-items:center;gap:10px}
 .check{font-size:.88rem;color:#445371;cursor:pointer;gap:6px}
-.check input{margin:0;width:17px;height:17px;accent-color:var(--blue)}
+.check input{margin:0;width:17px;height:17px;accent-color:var(--accent)}
 #refHeading{min-height:39px}
 .fieldMode #screen:has(#focusLayer:not([hidden])){margin-top:17px}
 #frameTools{margin-top:5px;flex-wrap:wrap}
@@ -26,8 +24,8 @@ nav{gap:clamp(16px,2vw,30px)}
 #calPanel p,#fieldInfo{font-size:.92rem;line-height:1.6}
 #calHint{margin:12px 0}
 #anchorList{flex-wrap:wrap}
-#anchorList button{color:#244eb8;background:#f1f5ff;border:1px solid #d9e3ff;min-height:35px}
-#anchorList button:hover{background:#dfeaff}
+#anchorList button{color:#086d50;background:#eef9f5;border:1px solid #d6eae3;min-height:35px}
+#anchorList button:hover{background:#d4f1e4}
 .cameraRow{gap:16px;border-top:1px solid var(--border);padding-top:17px;margin-top:18px}
 #fieldInfo{color:var(--muted);margin-top:14px}
 #calDialog{width:1240px;max-width:96vw;max-height:94dvh;padding:24px}
@@ -37,38 +35,35 @@ nav{gap:clamp(16px,2vw,30px)}
 .dimRow input[type=number]{width:87px;padding:7px 9px;border:1px solid #cfd9e7;border-radius:8px;background:#fafcff}
 .pairViews{display:grid;grid-template-columns:1.07fr 1fr;gap:20px;align-items:start}
 .pairViews strong{font-size:.94rem;display:block;margin:0 0 9px;color:var(--muted)}
-.pairViews .stepActive{color:var(--blue)}
+.pairViews .stepActive{color:var(--accent)}
 .pairViews canvas{display:block;width:100%;cursor:crosshair;touch-action:manipulation;border-radius:10px}
 .stepActive+canvas{outline:3px solid #2b64fb;outline-offset:2px}
 #pairTools{margin:14px 0;flex-wrap:wrap;gap:6px}
 #pairCount{font-size:.92rem;font-weight:570}
-#pairTools button{color:var(--blue)}
+#pairTools button{color:var(--accent)}
 #saveTools{border-top:1px solid var(--border);margin-top:18px;padding-top:15px;flex-wrap:wrap}
 #saveTools .primary{margin:0 0 0 auto;width:auto}
 #removeAnchor,#calError{color:#b33147}
 #calError:empty{display:none}
 @media(max-width:1100px){
-  .top{gap:21px}nav{gap:18px}.tools{gap:12px}.tools button{padding-left:12px}
   #frameTools button,.fieldActions button{padding-inline:11px}
   .fieldMode .watch h2 i{display:none}
   .fieldMode .tabs button{padding-inline:10px}
   .fieldMode .watch{padding:16px}
 }
 @media(max-width:1000px){
-  .tools button span,nav i{display:none}
+  .tools button span,
   .fieldMode .watch h2{font-size:1.03rem}
   .fieldMode .watch .between{gap:8px}
 }
 @media(max-width:880px){
   .workspace.fieldMode{grid-template-columns:minmax(0,1fr)}
-  .top{gap:16px}.brand{font-size:1.25rem}.brand img{width:32px;height:32px}nav{gap:13px}nav a{font-size:.87rem}
   #calPanel{padding:18px}.cameraRow{align-items:start;flex-direction:column;gap:9px}
   .pairViews{grid-template-columns:1fr;gap:13px}
   #calDialog{padding:16px;max-width:94vw}
   .dimRow{gap:10px}
 }
 @media(max-width:740px){
-  .top{gap:0}nav{justify-content:space-between;max-width:480px}
   .fieldMode #screen:has(#focusLayer:not([hidden])){margin-top:10px}
   #calPanel>.between{flex-wrap:wrap}
   #calPanel h2 i{display:none}
@@ -78,7 +73,6 @@ nav{gap:clamp(16px,2vw,30px)}
 }
 @media(max-width:460px){
   .fieldMode .watch{padding:12px}
-  nav{gap:5px}nav a{font-size:.8rem}
   #calDialog{padding:14px}
   #frameTools button,.fieldActions button,#anchorList button{font-size:.82rem;padding-inline:10px}
   .fieldMode .watch h2{font-size:.94rem}
@@ -95,7 +89,7 @@ nav{gap:clamp(16px,2vw,30px)}
   .dimRow label:not(.check){display:grid;grid-template-columns:1fr}
 }
 @media(max-width:360px){
-  nav a{font-size:.74rem}.fieldActions button{padding-inline:5px}
+  .fieldActions button{padding-inline:5px}
   #frameTools{justify-content:center}
   #frameTools .primary{flex:1}
 }
