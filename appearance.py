@@ -61,12 +61,13 @@ def alphabet():
     result=[]
     for n in range(10):
         examples=[]
-        for weight in ['Regular','Bold','Black']:
-            font=ImageFont.truetype(str(ROOT/'pitchtrack/dist/inter.ttf'),58)
-            font.set_variation_by_name(weight)
-            canvas=Image.new('L',(90,90))
-            ImageDraw.Draw(canvas).text((45,45),str(n),font=font,anchor='mm',fill=255)
-            examples.append(glyph(np.asarray(canvas)))
+        for family in ['inter.ttf','plus-jakarta-sans.ttf']:
+            for weight in ['Regular','Bold','ExtraBold']:
+                font=ImageFont.truetype(str(ROOT/'pitchtrack/dist'/family),58)
+                font.set_variation_by_name(weight)
+                canvas=Image.new('L',(90,90))
+                ImageDraw.Draw(canvas).text((45,45),str(n),font=font,anchor='mm',fill=255)
+                examples.append(glyph(np.asarray(canvas)))
         for face in [cv2.FONT_HERSHEY_SIMPLEX,cv2.FONT_HERSHEY_DUPLEX]:
             for thickness in (3,6,9):
                 mask=np.zeros((80,80),np.uint8)
@@ -78,15 +79,32 @@ def alphabet():
 
 def jersey(crop):
     h,w=crop.shape[:2]
-    if h<96 or w<32:
+    if h<60 or w<22:
         return None
     gray=cv2.cvtColor(crop[int(.17*h):int(.59*h),int(.11*w):int(.89*w)],cv2.COLOR_RGB2GRAY)
-    if int(gray.max())-int(gray.min())<70:
+    if int(gray.max())-int(gray.min())<50:
         return None
+    small=h<96
+    if h<150:
+        gray=cv2.resize(gray,None,fx=3,fy=3,interpolation=cv2.INTER_CUBIC)
+        h*=3
+    # Independent thresholding passes count as at most one vote for this frame.
+    sharp=cv2.addWeighted(gray,1.7,cv2.GaussianBlur(gray,(0,0),1.6),-.7,0)
+    readings=[read_digits(view,h) for view in (gray,sharp,cv2.equalizeHist(gray))]
+    votes=Counter(v for v in readings if v is not None)
+    if len(votes)==1:
+        number,count=votes.most_common(1)[0]
+        if count>=2 or (not small and len(number)==2):
+            return number
+    return None
+
+
+def read_digits(gray,h):
     _,mask=cv2.threshold(gray,0,255,cv2.THRESH_BINARY+cv2.THRESH_OTSU)
     for ink in (mask,255-mask):
         count,labels,stats,_=cv2.connectedComponentsWithStats(ink)
         marks=[]
+        uncertain=[]
         for k in range(1,count):
             x,y,a,b,area=stats[k]
             if x<=0 or y<=0 or x+a>=ink.shape[1] or y+b>=ink.shape[0]:
@@ -98,11 +116,17 @@ def jersey(crop):
             best,next_best=np.argsort(errors)[:2]
             if errors[best]<.17 and errors[next_best]-errors[best]>.032:
                 marks.append((x,y,a,b,str(best)))
+            else:
+                uncertain.append((y,b))
         if len(marks) not in (1,2):
             continue
         marks.sort()
         x,y,a,b,_=marks[0]
         u,v,c,d,_=marks[-1]
+        if any(abs(y-j)<.25*b and abs(b-height)<.3*b for j,height in uncertain):
+            continue
+        if len(marks)==2 and u<x+a-1:
+            continue
         if abs(y-v)>.21*b or abs(b-d)>.25*b or u-x-a>.48*b:
             continue
         if abs((x+u+c)/2-ink.shape[1]/2)>.18*ink.shape[1]:
@@ -118,6 +142,30 @@ def consensus(votes):
     return value if n>=3 and n>=len(votes)*.75 else None
 
 
+def gallery(samples):
+    """Robust pooling with per-view similarity and chronological boundary descriptors."""
+    matrix=np.stack([v for _,v in samples])
+    affinity=matrix@matrix.T
+    agreement=np.median(affinity,axis=1)
+    keep=agreement>=max(.55,float(agreement.max())-.12)
+    keep[agreement.argmax()]=True
+    def unit(v):
+        return v/max(1e-8,np.linalg.norm(v))
+    centre=unit(np.average(matrix[keep],axis=0,weights=np.maximum(.01,agreement[keep])**2))
+    return dict(centre=centre,views=matrix[keep],head=unit(matrix[:2].mean(axis=0)),
+                tail=unit(matrix[-2:].mean(axis=0)),consistency=float(np.median(matrix@centre)),
+                frames=[n for n,_ in samples],allViews=matrix)
+
+
+def similarity(left,right):
+    if not isinstance(left,dict):
+        return float(np.clip(left@right,0,1))
+    pairs=left['views']@right['views'].T
+    mutual=.5*(np.median(pairs.max(axis=0))+np.median(pairs.max(axis=1)))
+    score=.45*(left['centre']@right['centre'])+.30*mutual+.25*(left['tail']@right['head'])
+    return float(np.clip(score,0,1))
+
+
 def extract(source,meta,selected,output,progress):
     """Store only a representative JPEG per fragment. Vectors stay in memory."""
     observations=defaultdict(list)
@@ -127,15 +175,15 @@ def extract(source,meta,selected,output,progress):
     def flush():
         if not pending:
             return
-        for (key,_),vector in zip(pending,describe([crop for _,crop in pending])):
-            observations[key].append(vector)
+        for (key,n,_),vector in zip(pending,describe([crop for _,_,crop in pending])):
+            observations[key].append((n,vector))
         pending.clear()
     images=frames(source,meta['width'],meta['height'],meta['fps'])
     try:
         for n,img in enumerate(images):
             if n%10==0:
                 progress('Membandingkan penampilan dan nomor',int(90*n/meta['frame_count']))
-            for key,box,score in selected.get(n,[]):
+            for key,box,score,clear in selected.get(n,[]):
                 x,y,r,b=map(round,box)
                 x,y,r,b=max(0,x),max(0,y),min(img.width,r),min(img.height,b)
                 if r-x<4 or b-y<10:
@@ -146,10 +194,10 @@ def extract(source,meta,selected,output,progress):
                     thumb=Image.fromarray(crop)
                     thumb.thumbnail((120,180))
                     thumb.save(output/f'{key}.jpg',quality=92)
-                value=jersey(crop)
+                value=jersey(crop) if clear else None
                 if value:
-                    readings[key].append(value)
-                pending.append((key,crop))
+                    readings[key].append((n,value))
+                pending.append((key,n,crop))
                 if len(pending)==16:
                     flush()
     finally:
@@ -157,9 +205,16 @@ def extract(source,meta,selected,output,progress):
     flush()
     vectors={}
     for key,samples in observations.items():
-        mean=np.mean(samples,axis=0)
-        vectors[key]=mean/max(np.linalg.norm(mean),1e-8)
-    return vectors,{key:consensus(votes) for key,votes in readings.items()}
+        vectors[key]=gallery(samples)
+        votes=readings[key]
+        vectors[key]['votes']=votes
+    numbers={}
+    for key,votes in readings.items():
+        winner=consensus([v for _,v in votes])
+        times=[n for n,v in votes if v==winner]
+        if times and max(times)-min(times)>=max(2,meta['fps']*.25):
+            numbers[key]=winner
+    return vectors,numbers
 
 
 if __name__=='__main__':

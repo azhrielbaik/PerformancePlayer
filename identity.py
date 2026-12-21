@@ -8,6 +8,7 @@ import uuid
 import numpy as np
 
 import appearance
+import evidence
 import lineup
 import pitch
 from refine import fragments_path, read, rows, timeline
@@ -34,6 +35,7 @@ def index_tracks(folder,meta):
     fragments={}
     ends={}
     samples=defaultdict(dict)
+    crossings=evidence.Crossings(meta['fps'])
     window=max(3,round(meta['fps']*.44))
     for row in rows(fragments_path(folder)):
         n=row['frame']
@@ -42,11 +44,20 @@ def index_tracks(folder,meta):
             key=str(obj['id'])
             profile=meta['profiles'][key]
             if key not in fragments:
-                fragments[key]=dict(first=n,last=n,team=profile['team'],frames=profile['frames'],quality=profile['quality'])
+                fragments[key]=dict(first=n,last=n,team=profile['team'],frames=profile['frames'],quality=profile['quality'],
+                                    position=profile.get('position','field' if profile['team']!='?' else 'unknown'))
                 ends[key]=[[],deque(maxlen=window),scene,scene]
             frag=fragments[key]
             head,tail,first_scene,last_scene=ends[key]
             x,y,r,b=obj['bbox']
+            foot=[float((x+r)/2),b,max(1,b-y)]
+            if 'lastFoot' in frag and scene==last_scene and 0<n-frag['last']<=max(1,meta['fps']*.15):
+                prev=frag['lastFoot']
+                jump=math.hypot(foot[0]-prev[0],b-prev[1])/max(foot[2],prev[2])
+                if jump>.64+5*(n-frag['last'])/meta['fps']:
+                    evidence.flag(frag,n,'jump')
+            frag.setdefault('firstFoot',foot)
+            frag['lastFoot']=foot
             if n!=frag['last']+1 or scene!=last_scene:
                 tail.clear()
             frag['last']=n
@@ -62,16 +73,25 @@ def index_tracks(folder,meta):
                     tail.clear()
             # Temporal bins avoid sampling only one view of a player.
             seen=frag.get('seen',0)
-            slot=int(10*seen/profile['frames'])
+            slot=int(12*seen/profile['frames'])
             frag['seen']=seen+1
-            score=obj['confidence']*math.sqrt(max(1,b-y))
+            # Prefer an unobstructed torso to a high-confidence overlapping crop.
+            overlap=0
+            for other in row['players']:
+                if other is obj:
+                    continue
+                l,t,u,v=other['bbox']
+                area=max(0,min(r,u)-max(x,l))*max(0,min(b,v)-max(y,t))
+                overlap=max(overlap,area/max(1,(r-x)*(b-y)))
+            score=obj['confidence']*math.sqrt(max(1,b-y))*(1-.85*overlap)
             if score>samples[key].get(slot,(-1,))[0]:
-                samples[key][slot]=(score,n,obj['bbox'])
+                samples[key][slot]=(score,n,obj['bbox'],overlap<.22)
+        crossings.observe(row,scene,fragments)
     selected=defaultdict(list)
     for key,choices in samples.items():
         fragments[key].pop('seen')
-        for score,n,box in choices.values():
-            selected[n].append((key,box,score))
+        for score,n,box,clear in choices.values():
+            selected[n].append((key,box,score,clear))
     return fragments,ends,selected
 
 
@@ -80,7 +100,7 @@ def candidates(frags,ends,vectors,fps):
     result=[]
     recent=[]
     for b,right in sorted(frags.items(),key=lambda pair:pair[1]['first']):
-        recent=[a for a in recent if right['first']-frags[a]['last']<=fps*5]
+        recent=[a for a in recent if right['first']-frags[a]['last']<=fps*10]
         head,_,scene,_=ends[b]
         for a in recent:
             left=frags[a]
@@ -91,11 +111,12 @@ def candidates(frags,ends,vectors,fps):
                 continue
             if left['ocr'] and right['ocr'] and left['ocr']!=right['ocr']:
                 continue
-            similarity=float(np.clip(vectors[a]@vectors[b],0,1))
+            similarity=appearance.similarity(vectors[a],vectors[b])
             if similarity<.52:
                 continue
             tail=ends[a][1]
             distance=error=None
+            imageGap=None
             score=.74*similarity-.04*dt
             if tail and head and tail[-1][0]==left['last'] and head[0][0]==right['first']:
                 move=head[0][1]-tail[-1][1]
@@ -107,23 +128,37 @@ def candidates(frags,ends,vectors,fps):
                 if error>2.6+6*dt:
                     continue
                 score=.58*similarity+.28*math.exp(-error/(1.7+3*dt))+.14*math.exp(-dt/3)
-            if left['ocr'] and left['ocr']==right['ocr']:
+            elif dt<=.6 and 'lastFoot' in left and 'firstFoot' in right:
+                x,y,h=left['lastFoot']
+                u,v,s=right['firstFoot']
+                if max(h,s)/min(h,s)<1.28:
+                    imageGap=math.hypot(x-u,y-v)/max(h,s)
+                    if imageGap<=.28+dt and similarity>=.91:
+                        score=.65*similarity+.25*math.exp(-imageGap)+.1*math.exp(-dt)
+            same_number=bool(left['ocr'] and left['ocr']==right['ocr'])
+            if same_number:
                 score+=.055
+            if dt>3 and min(left['frames'],right['frames'])<fps*.5:
+                score-=.065
+            if dt>5:
+                if distance is None or distance>min(12,dt*1.25) or error>7 or similarity<.89:
+                    continue
+                # Require distinctive evidence at re-entry. Teammates often look alike.
+                if not same_number:
+                    if similarity<.93:
+                        continue
+                    rivals=(k for k in recent if k in vectors and frags[k]['team']==right['team']
+                            and frags[k]['last']>=right['first'])
+                    if any(appearance.similarity(vectors[a],vectors[k])>=similarity-.01 for k in rivals):
+                        continue
             if score>=.54:
                 result.append(dict(a=a,b=b,score=round(min(1,score),4),similarity=round(similarity,4),
+                                   imageGap=None if imageGap is None else round(imageGap,3),
                                    gap=round(dt,2),distance=None if distance is None else round(distance,2),
                                    error=None if error is None else round(error,2)))
         recent.append(b)
     result.sort(key=lambda c:-c['score'])
-    best=defaultdict(list)
-    for c in result:
-        for side in ['a','b']:
-            best[side,c[side]].append(c['score'])
-    for c in result:
-        unique=all(scores[0]==c['score'] and (len(scores)<2 or scores[0]-scores[1]>.065)
-                   for scores in (best['a',c['a']],best['b',c['b']]))
-        c['auto']=bool(unique and c['score']>=.78 and c['similarity']>=.73 and
-                       c['gap']<=3 and c['error'] is not None and c['error']<1.4+2.1*c['gap'])
+    lineup.select_links(result,frags)
     return result
 
 
@@ -139,6 +174,11 @@ def merge(players,frags,a,b):
     if any(frags[l]['last']>=frags[r]['first'] for l,r in zip(members,members[1:])):
         raise ValueError('Rentang waktu kedua ID tumpang tindih.')
     combined=dict(members=members)
+    if 'position' in x or 'position' in y:
+        positions={z.get('position','unknown') for z in (x,y)}-{'unknown'}
+        if len(positions)>1 or 'referee' in positions:
+            raise ValueError('Periksa kategori kedua lintasan sebelum menggabungkan.')
+        combined['position']=next(iter(positions),'unknown')
     for field,empty in [('team','?'),('number',''),('name',''),('role','unknown')]:
         if x[field]!=empty and y[field]!=empty and x[field]!=y[field]:
             raise ValueError('Tim, nama, nomor atau status berbeda. Periksa profil lebih dahulu.')
@@ -191,6 +231,13 @@ def edit(reg,action):
                     raise ValueError('Profil tidak lengkap.')
                 p[field]=value.strip()
             if reg.get('lineup'):
+                if reg.get('advanced'):
+                    position=action.get('position',p.get('position'))
+                    if position not in ('unknown','field','goalkeeper','referee'):
+                        raise ValueError('Kategori pemain tidak valid.')
+                    if position=='referee' and (p['role']!='unknown' or p['team']!='?' or p['number']):
+                        raise ValueError('Wasit tidak memakai tim, nomor pemain, atau ID lapangan.')
+                    p['position']=position
                 lineup.set_slot(players,key,action.get('slot',p['slot']))
         elif op=='merge':
             other=str(action.get('other',''))
@@ -209,6 +256,8 @@ def edit(reg,action):
             p['members'].remove(member)
             if reg.get('lineup'):
                 players['u'+member]=dict(single(member,frags[member]),slot=None)
+                if reg.get('advanced'):
+                    players['u'+member]['position']=frags[member]['position']
             else:
                 players[member]=single(member,frags[member])
         else:
@@ -228,10 +277,12 @@ def build(folder,job,output,progress):
     for k,f in frags.items():
         f['ocr']=numbers.get(k)
         f['photo']=k in vectors
+        if k in vectors:
+            evidence.inspect_views(f,vectors[k])
     links=candidates(frags,ends,vectors,meta['fps'])
     progress('Mencocokkan susunan pemain',98)
     reg=dict(revision=uuid.uuid4().hex,fps=meta['fps'],fragments=frags,
-             links=links,history=[],model='OSNet x0.25')
+             links=links,history=[],model='OSNet x0.25',advanced=True)
     return lineup.assign(reg,rows(fragments_path(folder)),ends)
 
 
@@ -244,7 +295,7 @@ def publish(folder,output,reg):
     pending={}
     for key,p in reg['players'].items():
         if reg.get('lineup') and not p['slot']:
-            pending.update({int(k):p['team'] for k in p['members']})
+            pending.update({int(k):p for k in p['members']})
             continue
         parts=[original[k] for k in p['members']]
         total=sum(item['frames'] for item in parts)
@@ -256,6 +307,13 @@ def publish(folder,output,reg):
     meta['summary']['players']=len(profiles)
     if reg.get('lineup'):
         meta['summary'].update(reg['stats'])
+    if reg.get('advanced'):
+        meta['reviewProfiles']={k:p for k,p in reg['players'].items() if not p['slot']}
+        meta['excluded']={k:v for k,v in meta.get('excluded',{}).items() if v!='official'}
+        for k,p in pending.items():
+            if p['position']=='referee':
+                meta['excluded'].update({str(i):'official' for i in original[str(k)]['sources']})
+        meta['summary']['official']=reg['stats']['referees']
     meta.update(profiles=profiles,tracker='PitchTrack',revision=reg['revision'])
     path=output/'tracking.json'
     with path.with_suffix('.tmp').open('w',encoding='utf-8') as out:
@@ -266,12 +324,15 @@ def publish(folder,output,reg):
             for obj in row['players']:
                 v5=obj['id']
                 if v5 in pending:
-                    obj.update(fragmentId=obj.pop('id'),team=pending[v5])
+                    obj.update(fragmentId=obj.pop('id'),team=pending[v5]['team'],
+                               position=pending[v5].get('position','unknown'))
                     review.append(obj)
                     continue
                 key=owner[v5]
                 p=profiles[str(key)]
                 obj.update(id=p.get('slot',key),personId=key,fragmentId=v5,team=p['team'],number=p['number'])
+                if reg.get('advanced'):
+                    obj['position']=p['position']
                 assigned.append(obj)
             row['players']=assigned
             if review:

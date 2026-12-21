@@ -150,6 +150,13 @@ def observations(tracking,meta,config,camera):
                     pos=np.array([u/z*config['length'],v/z*config['width']])
                     t['mapped']+=1
                     t['inside']+=int(0<=pos[0]<=config['length'] and 0<=pos[1]<=config['width'])
+                    # Require repeated observations in the goal area, not just an endpoint.
+                    if 0<=pos[0]<=config['length'] and abs(pos[1]-config['width']/2)<=20.16:
+                        for side,depth in [('left',pos[0]),('right',config['length']-pos[0])]:
+                            if depth<=min(16.5,.2*config['length']):
+                                t[side]=t.get(side,0)+1
+                    if 17<pos[0]<config['length']-17:
+                        t['central']=t.get('central',0)+1
             if n==t['first']:
                 t['start']=pos
             t.update(last=n,end=pos,final=group)
@@ -178,6 +185,22 @@ def teams(tracks,shirts):
     return centres
 
 
+def classify(t,shirt,centres,fps,length):
+    """Do not infer the keeper's team from the camera orientation."""
+    if len(centres)!=2 or shirt is None:
+        return '?','unknown'
+    d=np.linalg.norm(np.asarray(centres)-shirt,axis=1)
+    if min(d)<77 and abs(d[0]-d[1])>12:
+        return 'AB'[int(d.argmin())],'field'
+    if min(d)>95 and t['mapped']>=max(3,.6*t['count']) and t['inside']>.75*t['mapped']:
+        if max(t.get('left',0),t.get('right',0))>=max(.7*t['mapped'],fps*.5):
+            return '?','goalkeeper'
+        if (t.get('central',t['mapped'])>=.75*t['mapped']
+                and all(p is not None and 17<p[0]<length-17 for p in (t['start'],t['end']))):
+            return '?','referee'
+    return '?','unknown'
+
+
 def refine(tracks,shirts,fps,length=105):
     pool=[]
     excluded={}
@@ -192,16 +215,10 @@ def refine(tracks,shirts,fps,length=105):
     kept=[]
     for t in pool:
         key=t['id']
-        t['team']='?'
-        if len(centres)==2 and key in shirts:
-            d=np.linalg.norm(np.array(centres)-shirts[key],axis=1)
-            if min(d)<77 and abs(d[0]-d[1])>12:
-                t['team']='AB'[int(d.argmin())]
-            elif min(d)>95 and t['mapped'] and t['inside']>.75*t['mapped']:
-                # Third shirt colours may also belong to a keeper. Keep goal areas.
-                if all(p is not None and 17<p[0]<length-17 for p in (t['start'],t['end'])):
-                    excluded[key]='official'
-                    continue
+        t['team'],t['position']=classify(t,shirts.get(key),centres,fps,length)
+        if t['position']=='referee':
+            excluded[key]='official'
+            continue
         kept.append(t)
     # Greedy, time-ordered fragment stitching. No simultaneous IDs or cross-cut links.
     groups=[]
@@ -231,7 +248,8 @@ def refine(tracks,shirts,fps,length=105):
     for number,g in enumerate(groups,1):
         n=g['count']
         score=.45*g['confidence']/n+.35*n/(g['last']-g['first']+1)+.2*min(1,n/(3*fps))
-        players[number]=dict(sources=g['ids'],team=g['team'],quality=round(100*score),frames=n)
+        players[number]=dict(sources=g['ids'],team=g['team'],quality=round(100*score),frames=n,
+                             position=g['position'])
     return players,excluded
 
 
@@ -265,6 +283,14 @@ def run(folder,job,progress,output):
                 outside=list(excluded.values()).count('outside'),short=list(excluded.values()).count('short'),
                 official=list(excluded.values()).count('official'),anchors=len(cfg['anchors']),
                 automatic=bool(cfg.get('automatic')),camera=bool(cfg['useCamera']))
+    # Keep possible referees available for visual correction outside the player pool.
+    for k,reason in excluded.items():
+        if reason=='official':
+            t=tracks[k]
+            number=len(players)+1
+            mapping[k]=number
+            players[number]=dict(sources=[k],team='?',position='referee',frames=t['count'],
+                                 quality=round(100*t['confidence']/t['count']))
     output.mkdir(parents=True,exist_ok=True)
     meta.pop('frames')
     meta.update(tracker='PitchTrack',profiles=players,excluded=excluded,summary=report)

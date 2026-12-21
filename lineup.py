@@ -6,6 +6,7 @@ import sqlite3
 
 import lap
 import numpy as np
+import evidence
 
 
 def matching(edges):
@@ -41,29 +42,41 @@ def matching(edges):
                 yield left[i][1],right[j][1]
 
 
-def groups(reg):
-    frags=reg['fragments']
+def select_links(links,frags):
     options=[]
     alternatives=defaultdict(list)
-    for e in reg['links']:
+    for e in links:
         e['auto']=False
         a,b=frags[e['a']],frags[e['b']]
         if (a['last']>=b['first'] or a['team'] not in ('A','B') or a['team']!=b['team']
-                or e['score']<.73 or e['similarity']<.73 or e['gap']>5
-                or e['error'] is None or e['error']>1.4+2.1*e['gap']):
+                or e['score']<.73 or e['similarity']<.73 or e['gap']>10
+                or (a.get('ocr') and b.get('ocr') and a['ocr']!=b['ocr'])):
+            continue
+        if e['error'] is None:
+            if e.get('imageGap') is None or e['gap']>.6 or e['score']<.84 or e['similarity']<.91:
+                continue
+        elif e['error']>1.4+2.1*e['gap']:
+            continue
+        if e['gap']>5 and (e['score']<.77 or e['similarity']<.89 or e['error']>7):
             continue
         options.append(e)
         for side in ('a','b'):
             alternatives[side,e[side]].append(e['score'])
     chosen=set(matching(options))
-    following={}
     for e in options:
         if (e['a'],e['b']) not in chosen:
             continue
         # Even an optimal assignment can be ambiguous for identical shirts.
         if any(sum(s>=e['score']-.035 for s in alternatives[side,e[side]])>1 for side in ('a','b')):
             continue
-        following[e['a']]=e
+        e['auto']=True
+
+
+def groups(reg):
+    frags=reg['fragments']
+    if not reg.get('advanced'):
+        select_links(reg['links'],frags)
+    following={e['a']:e for e in reg['links'] if e['auto']}
     seen=set()
     for k in sorted(frags,key=lambda k:(frags[k]['first'],int(k))):
         if k in seen:
@@ -75,6 +88,7 @@ def groups(reg):
             k=edge['b']
             hint=frags[k].get('ocr')
             if number and hint and hint!=number:
+                edge['auto']=False
                 break
             number=number or hint
             edge['auto']=True
@@ -146,6 +160,8 @@ def assign(reg,observations,ends):
         key=str(slot) if slot else 'u'+g[0]
         players[key]=dict(members=g,team=frags[g[0]]['team'],name='',number='',slot=slot,
                           role='starter' if slot else 'unknown')
+        if reg.get('advanced'):
+            players[key]['position']=frags[g[0]]['position']
     reg.update(lineup=True,players=players)
     summarize(reg)
     return reg
@@ -167,9 +183,11 @@ def summarize(reg):
         if group[0][2]!='starter' or any(b[2]!='sub' or b[0]<=a[1] for a,b in zip(group,group[1:])):
             raise ValueError('Pilih ID pemain awal yang sudah selesai bermain sebelum pengganti masuk.')
     count=sum(frags[k]['frames'] for p in assigned for k in p['members'])
-    total=sum(f['frames'] for f in frags.values())
+    total=sum(frags[k]['frames'] for p in players.values() if p.get('position')!='referee' for k in p['members'])
     reg['stats']=dict(slots=len(slots),people=len(assigned),review=len(players)-len(assigned),
                       assignedDetections=count,totalDetections=total)
+    if reg.get('advanced'):
+        evidence.assess(reg)
 
 
 def set_slot(players,key,slot):

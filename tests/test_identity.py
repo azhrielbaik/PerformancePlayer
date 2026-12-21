@@ -76,7 +76,8 @@ class PlayerTests(unittest.TestCase):
         self.assertIsNone(appearance.jersey(crop))
         cv2.putText(crop,'42',(27,114),cv2.FONT_HERSHEY_SIMPLEX,2,(0,0,0),5)
         self.assertEqual(appearance.jersey(crop),'42')
-        self.assertIsNone(appearance.jersey(cv2.resize(crop,(35,65))))
+        self.assertEqual(appearance.jersey(cv2.resize(crop,(35,65))),'42')
+        self.assertIsNone(appearance.jersey(cv2.resize(crop,(22,42))))
         self.assertIsNone(appearance.consensus(['42','42','24']))
         self.assertEqual(appearance.consensus(['42','42','42','24']),'42')
 

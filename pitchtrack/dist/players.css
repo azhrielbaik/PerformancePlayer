@@ -1,4 +1,22 @@
 #roster{--gap:20px}
+#reviewTools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+#reviewTools strong{font-size:.9rem;margin-right:auto}
+#reviewTools button{min-height:36px;font-size:.85rem;padding:0 12px}
+#reviewTools button[aria-pressed=true]{color:var(--accent);border-color:#8dcfb8;background:var(--light)}
+#rosterRows .caution{color:#884709;background:#fff0d1}
+#identityEvidence{border:1px solid var(--border);border-radius:12px;margin-top:16px;padding:15px}
+#identityEvidence>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.92rem}
+#identityEvidence span{color:var(--accent);font-weight:650}
+#identityEvidence p{margin-top:6px}
+#identityEvidence button{justify-content:flex-start;border-color:#fae3b4;background:#fff8e8;color:#834609;width:100%;white-space:normal;text-align:left;padding:9px 12px;margin-top:10px;line-height:1.5;font-size:.85rem}
+#identityEvidence button:hover{background:#ffefcc}
+#roster :is(input,select):disabled{background:#f1f4f3;color:#62736b;cursor:default}
+@media(max-width:560px){
+  #reviewTools{gap:7px;margin-bottom:20px}
+  #reviewTools strong{width:100%}
+  #reviewTools button{font-size:.8rem;padding:0 9px}
+  #rosterRows em{font-size:.72rem}
+}
 #identityHeading,.rosterFilters,.formActions,.fragment,.matchPair,.matchPair>div,#rosterExport,#lineupNote{display:flex;align-items:center;gap:12px}
 #lineupNote{justify-content:space-between;flex-wrap:wrap;margin:-6px 0 16px;gap:4px}
 #showReview,#seePerformance,.fragment .plain,.matchPair .plain{color:var(--accent)}

@@ -19,7 +19,8 @@ const refineUI=(()=>{
     if(!p)return;
     $('teamName').innerHTML=dot(meta,id)+names[p.team]+' · '+label(meta,id);
     $('sourceList').textContent=[p.name,p.number?'#'+p.number:'',p.members.length+' potongan lintasan'].filter(Boolean).join(' · ');
-    $('trackQuality').textContent='Kualitas lintasan '+p.quality+'/100';
+    $('trackQuality').textContent=(p.identityScore!=null?'Identitas '+p.identityScore+'/100 · ':'')+'Kualitas lintasan '+p.quality+'/100';
+    if(p.alerts?.length)$('trackQuality').textContent+=' · Periksa ID';
   }
   function show(j){
     const r=j?.result;
